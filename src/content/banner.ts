@@ -34,23 +34,22 @@ export type HomeBannerArt = {
 /** The default banner — every locale without its own entry below. */
 export const homeBanner: HomeBannerArt = {
   /*
-    1440 × 199 — the privileges banner, Uzbek (operator, 19.11.2026, after
-    the State Flag Day greeting of 18 November, `/banner-bayroq-kuni.jpg`,
-    had run its day). Shown on /uz and /en — the operator gave no English
-    artwork and asked for the Uzbek one there. A NEW NAME for each artwork
-    rather than overwriting the old file (the 1280 × 176 original is
-    `/banner-imtiyozlar.jpg`), so no browser or proxy that cached the
-    previous one can go on showing it under an unchanged URL.
+    1440 × 199 — the Constitution Day greeting, 8 December (operator,
+    07.12.2026). Shown on /uz and /en — as with the privileges banner before
+    it, no English artwork was given. A greeting, not a link: there is no
+    page on this site it points to.
+
+    The privileges banner it replaces stays in public/ for when the greeting
+    has run its day: `/banner-imtiyozlar-uz.jpg` (uz, en) and
+    `/banner-imtiyozlar-ru.jpg` (ru), both linking to /imtiyozlar with the
+    alts recorded in git history (ef466a3). A NEW NAME for each artwork
+    rather than overwriting the old file, so no browser or proxy that cached
+    the previous one can go on showing it under an unchanged URL.
   */
-  desktop: "/banner-imtiyozlar-uz.jpg",
+  desktop: "/banner-konstitutsiya-uz.jpg",
   mobile: null,
-  /*
-    The slogan verbatim. As the image is the link's only content, this is
-    also the link's accessible name — and it already says where it goes.
-  */
-  alt: "Davlat mulki ijarasi boʻyicha barcha imtiyozlar haqida batafsil",
-  // Locale-relative: rendered through @/i18n/navigation's Link.
-  href: "/imtiyozlar",
+  // The text in the artwork, verbatim.
+  alt: "8 dekabr — Oʻzbekiston Respublikasi Konstitutsiyasi kuni!",
 };
 
 /*
@@ -60,12 +59,12 @@ export const homeBanner: HomeBannerArt = {
   the privileges banner in Russian, 1440 × 199, linking to /imtiyozlar.
 */
 const bannerByLocale: Partial<Record<string, HomeBannerArt>> = {
+  // Constitution Day greeting in Russian (07.12.2026); no link.
   ru: {
-    desktop: "/banner-imtiyozlar-ru.jpg",
+    desktop: "/banner-konstitutsiya-ru.jpg",
     mobile: null,
-    // The slogan verbatim; as the link's only content it is also its name.
-    alt: "Льготы по аренде государственного имущества — узнать подробнее",
-    href: "/imtiyozlar",
+    // The text in the artwork, verbatim.
+    alt: "8 декабря — День Конституции Республики Узбекистан!",
   },
 };
 
