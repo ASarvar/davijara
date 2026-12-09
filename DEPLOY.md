@@ -129,9 +129,12 @@ Muvaffaqiyatli tugagach:
 
 ```bash
 curl -I https://davijara.uz/uz
+curl -s https://davijara.uz/api/health
 ```
 
-**200 OK** kelishi kerak.
+**200 OK** kelishi kerak. `/api/health` — sessiyasiz holat endpoint'i (monitoring hub uni har
+daqiqada tekshiradi): `db` (SQLite, WAL hajmi) va `disk` (bo'sh joy). Baza ochilmasa — HTTP 503
+va `"status":"down"`; WAL 256 MB dan yoki bo'sh joy 1 GB dan oshsa/kamaysa — `"degraded"`.
 
 ## Tez tekshiruv — zanjirning qaysi bosqichi ishlamayapti
 
