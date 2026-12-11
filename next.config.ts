@@ -189,15 +189,12 @@ const nextConfig: NextConfig = {
 
   experimental: {
     /*
-      React's <ViewTransition> integration. Route navigations are already
-      Transitions in the App Router, so wrapping the page content is enough to
-      get a cross-fade between routes.
-
-      Degrades silently: browsers without the View Transitions API just
-      navigate normally. Remove this flag to turn the feature off entirely.
+      No viewTransition flag: since Next 16.3 React's <ViewTransition> works
+      in the App Router without configuration (the flag was removed and is a
+      type error now). The cross-fade comes from the wrapper in
+      [locale]/layout.tsx alone; browsers without the View Transitions API
+      just navigate normally.
     */
-    viewTransition: true,
-
     serverActions: {
       /*
         Image uploads in the admin panel arrive as a Server Action, and the
