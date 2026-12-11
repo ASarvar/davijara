@@ -51,6 +51,7 @@ const ENTITY_LABELS: Record<AuditEntity | "all", string> = {
   leadership: "Rahbariyat",
   media: "Rasmlar",
   vacancy: "Vakansiyalar",
+  banner: "Banner",
 };
 
 const ACTION_LABELS: Record<AuditAction | "all", string> = {

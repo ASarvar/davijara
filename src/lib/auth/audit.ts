@@ -42,7 +42,8 @@ export type AuditEntity =
   | "duties"
   | "leadership"
   | "media"
-  | "vacancy";
+  | "vacancy"
+  | "banner";
 
 type WriteAudit = {
   user: Pick<SessionUser, "id" | "username"> | { id: null; username: string };

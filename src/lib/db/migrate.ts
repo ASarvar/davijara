@@ -1448,6 +1448,76 @@ const migrations: Migration[] = [
       }
     },
   },
+  {
+    version: 27,
+    name: "bosh sahifa banneri panelga, 11.12.2026",
+    up: `
+      /*
+        The homepage banner, one row per locale — edited at /admin/banner
+        (operator, 11.12.2026). Until now it was src/content/banner.ts and
+        every greeting needed a deploy. See lib/data/banner.ts for how a
+        locale without an image falls back to the Uzbek row.
+
+        width and height are the image's intrinsic size, stored with it
+        because the strip is a plain <img> that must reserve its box before
+        the file decodes. The panel takes them from the upload's own record
+        (media.width / media.height), never from the form.
+      */
+      CREATE TABLE home_banners (
+        locale     TEXT    NOT NULL PRIMARY KEY CHECK (locale IN ('uz', 'ru', 'en')),
+        image      TEXT    NOT NULL DEFAULT '',
+        width      INTEGER,
+        height     INTEGER,
+        alt        TEXT    NOT NULL DEFAULT '',
+        href       TEXT    NOT NULL DEFAULT '',
+        updated_at TEXT    NOT NULL,
+        updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL
+      );
+    `,
+    /*
+      Seeded with the New Year 2027 greeting the operator sent with the same
+      request, 2000 × 276 each, in public/. The text of each artwork is
+      transcribed verbatim into alt. No link: a greeting points nowhere.
+    */
+    seed(db) {
+      const now = new Date().toISOString();
+      const banners = [
+        {
+          locale: "uz",
+          image: "/banner-yangi-yil-2027-uz.jpg",
+          alt: "Kirib kelayotgan 2027-yil muborak boʻlsin!",
+        },
+        {
+          locale: "ru",
+          image: "/banner-yangi-yil-2027-ru.jpg",
+          alt: "С наступающим Новым 2027 годом!",
+        },
+        {
+          locale: "en",
+          image: "/banner-yangi-yil-2027-en.jpg",
+          alt: "Happy New Year 2027!",
+        },
+      ];
+      const insert = db.prepare(
+        `INSERT INTO home_banners (locale, image, width, height, alt, href, updated_at, updated_by)
+         VALUES (?, ?, 2000, 276, ?, '', ?, NULL)`,
+      );
+      const log = db.prepare(
+        `INSERT INTO audit_log
+           (at, user_id, username, action, entity, entity_id, summary, before_json, after_json)
+         VALUES (?, NULL, 'migratsiya', 'create', 'banner', ?, ?, NULL, ?)`,
+      );
+      for (const b of banners) {
+        insert.run(b.locale, b.image, b.alt, now);
+        log.run(
+          now,
+          b.locale,
+          `Banner: yangi yil tabrigi (${b.locale})`,
+          JSON.stringify({ ...b, width: 2000, height: 276, href: "" }),
+        );
+      }
+    },
+  },
 ];
 
 /*

@@ -20,6 +20,7 @@ import { SkipLink } from "@/components/layout/skip-link";
 import { TrafficBeacon } from "@/components/layout/traffic-beacon";
 import { YandexMetrica } from "@/components/layout/yandex-metrica";
 import { HomeBanner } from "@/components/sections/home-banner";
+import { getHomeBanner } from "@/lib/data/banner";
 import { ReadAloud } from "@/components/layout/read-aloud";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Footer } from "@/components/layout/footer";
@@ -166,6 +167,10 @@ export default async function LocaleLayout({
   // generateStaticParams together with next-intl.
   setRequestLocale(locale as Locale);
 
+  // The homepage strip, from the panel (/admin/banner). Read here because
+  // the banner sits in this layout; it draws itself on "/" only.
+  const banner = await getHomeBanner(locale);
+
   /*
     Send only the namespaces that CLIENT components actually read.
 
@@ -293,7 +298,7 @@ export default async function LocaleLayout({
             page does not depend on which route renders it, and so a later
             request to move it back above the header is a swap of two lines.
           */}
-          <HomeBanner />
+          <HomeBanner art={banner} />
           {/*
             Skip-link target. Wrapped in <ViewTransition> so route navigations
             cross-fade instead of snapping; the chrome around it stays put,

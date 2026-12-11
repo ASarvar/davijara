@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Briefcase,
   FileText,
+  GalleryHorizontal,
   Gauge,
   Landmark,
   ListTree,
@@ -41,6 +42,7 @@ const ITEMS: Item[] = [
   { href: "/admin/yangiliklar", label: "Yangiliklar", icon: Newspaper },
   { href: "/admin/sahifalar", label: "Sahifalar", icon: FileText },
   { href: "/admin/menyu", label: "Menyu", icon: ListTree },
+  { href: "/admin/banner", label: "Banner", icon: GalleryHorizontal },
   { href: "/admin/rahbariyat", label: "Rahbariyat", icon: UserRound },
   { href: "/admin/vakansiyalar", label: "Vakansiyalar", icon: Briefcase },
   {
