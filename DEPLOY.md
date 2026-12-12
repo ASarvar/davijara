@@ -113,7 +113,8 @@ bash deploy/deploy.sh
 
 Skript quyidagilarni ketma-ket bajaradi:
 
-1. Oldingi deploy'dan qolgan `package-lock.json` o'zgarishini bekor qiladi, keyin `git pull --ff-only`
+1. Oldingi deploy'dan qolgan `package-lock.json` o'zgarishini bekor qiladi, keyin `git pull --ff-only`;
+   so'ng yangi tortilgan `deploy.sh` ni qaytadan ishga tushiradi (pull skriptning o'zini o'zgartirsa ham yangi kod bajariladi)
 2. `npm install` (`npm ci` emas — pastga qarang)
 3. `.env` faylida CRLF borligini tekshiradi, bo'lsa **to'xtaydi** (qo'lda
    tuzatish talab qilinadi — bu maxfiy ma'lumotlar fayli)
@@ -169,6 +170,7 @@ Qaysi bosqichda javob yomonlashsa, muammo o'sha yerda.
 | Build paytida bare "Bus error" | Node versiyasi yangilangandan keyin qolgan eski native binary'lar | `rm -rf node_modules && npm install` |
 | `.env` da noaniq runtime xatolar | Windows'da tahrirlangan fayl CRLF olib kelgan | deploy.sh buni build bosqichida ushlaydi va to'xtaydi; `sed -i 's/\r$//' .env` bilan tuzating |
 | "Turbopack is not supported on this platform", `GLIBC_2.29 not found` | markaz'da glibc 2.27, native SWC yuklanmaydi | deploy.sh endi o'zi `--webpack` tanlaydi; qo'lda: `BUILD_FLAGS=--webpack bash deploy/deploy.sh` |
+| Pull yangi `deploy.sh` olib keldi, lekin eski xatti-harakat davom etdi | bash ishlab turgan skriptni bayt bo'yicha o'qiydi, pull faylni ostidan almashtirgan | deploy.sh endi pull'dan keyin o'zini `exec` bilan qayta ishga tushiradi |
 | `git pull` lockfile tufayli rad etildi | Oldingi `npm install` serverdagi npm 10.8.2 bilan lockfile'ni qayta yozgan | deploy.sh endi pull'dan oldin `git checkout -- package-lock.json` qiladi |
 | `npm ci` — EUSAGE | Lockfile npm 10.9.0 bilan yaratilgan, serverda 10.8.2 | Shuning uchun deploy.sh `npm install` ishlatadi, `npm ci` emas |
 

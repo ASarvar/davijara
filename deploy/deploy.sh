@@ -34,14 +34,25 @@ fi
 
 cd "$REPO_DIR"
 
-echo "==> Pulling latest"
-# The previous deploy's `npm install` (below) may have rewritten the lockfile
-# under the server's older npm. Left in place, that local edit makes the next
-# `git pull --ff-only` refuse as soon as upstream touches package-lock.json
-# too (hit for real on the 2026-12-12 deploy). The server never authors
-# lockfile changes, so discarding them here is always safe.
-git checkout -- package-lock.json
-git pull --ff-only
+# The pull below can rewrite THIS file while bash is still executing it, and
+# bash reads a script lazily, by byte offset: the rest of the run then follows
+# the old text (or garbage at shifted offsets), never the new one. Hit for real
+# on 2026-12-12 — a pull that brought the webpack auto-select still built with
+# Turbopack and failed. So after pulling, the script re-executes the freshly
+# pulled copy, which skips straight past this block. The whole `if` is one
+# compound command, so bash has parsed all of it, exec included, before the
+# pull runs.
+if [ -z "${DEPLOY_PULLED:-}" ]; then
+  echo "==> Pulling latest"
+  # The previous deploy's `npm install` (below) may have rewritten the
+  # lockfile under the server's older npm. Left in place, that local edit makes
+  # the next `git pull --ff-only` refuse as soon as upstream touches
+  # package-lock.json too. The server never authors lockfile changes, so
+  # discarding them here is always safe.
+  git checkout -- package-lock.json
+  git pull --ff-only
+  DEPLOY_PULLED=1 exec bash "$REPO_DIR/deploy/deploy.sh" "$@"
+fi
 
 echo "==> Installing dependencies"
 # `npm install`, not `npm ci`. ci demands the lockfile be byte-exact for the
