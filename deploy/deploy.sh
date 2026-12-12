@@ -35,6 +35,12 @@ fi
 cd "$REPO_DIR"
 
 echo "==> Pulling latest"
+# The previous deploy's `npm install` (below) may have rewritten the lockfile
+# under the server's older npm. Left in place, that local edit makes the next
+# `git pull --ff-only` refuse as soon as upstream touches package-lock.json
+# too (hit for real on the 2026-12-12 deploy). The server never authors
+# lockfile changes, so discarding them here is always safe.
+git checkout -- package-lock.json
 git pull --ff-only
 
 echo "==> Installing dependencies"
@@ -95,6 +101,20 @@ set +a
 # rebuilt nothing. `rm -rf node_modules && npm install` fixed it and Turbopack
 # was never re-tested against the clean tree. If a build ever SIGBUSes again,
 # try that reinstall first, and only then reach for --webpack.
+#
+# Turbopack cannot run on markaz at all: it needs Next's native SWC binary,
+# which requires glibc >= 2.29, and Ubuntu 18.04 ships 2.27. Next then falls
+# back to WASM bindings, which Turbopack refuses ("Turbopack is not supported
+# on this platform ... only WebAssembly bindings were loaded"). Webpack works
+# with the WASM bindings, so it is picked automatically on such a box — an
+# explicit BUILD_FLAGS still wins.
+if [ -z "${BUILD_FLAGS+x}" ]; then
+  glibc="$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}')"
+  if [ -n "$glibc" ] && [ "$(printf '%s\n' "$glibc" 2.29 | sort -V | head -n1)" != "2.29" ]; then
+    echo "glibc $glibc < 2.29: no native SWC, building with webpack"
+    BUILD_FLAGS=--webpack
+  fi
+fi
 # shellcheck disable=SC2086
 npm run build -- ${BUILD_FLAGS:-}
 

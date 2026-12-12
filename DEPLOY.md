@@ -113,11 +113,12 @@ bash deploy/deploy.sh
 
 Skript quyidagilarni ketma-ket bajaradi:
 
-1. `git pull --ff-only`
+1. Oldingi deploy'dan qolgan `package-lock.json` o'zgarishini bekor qiladi, keyin `git pull --ff-only`
 2. `npm install` (`npm ci` emas — pastga qarang)
 3. `.env` faylida CRLF borligini tekshiradi, bo'lsa **to'xtaydi** (qo'lda
    tuzatish talab qilinadi — bu maxfiy ma'lumotlar fayli)
-4. `npm run build` — Turbopack bilan, standart bo'yicha
+4. `npm run build` — Turbopack bilan, standart bo'yicha. glibc 2.29 dan eski bo'lsa (markaz — Ubuntu 18.04, glibc 2.27)
+   avtomatik `--webpack`: Turbopack native SWC'siz ishlamaydi. `BUILD_FLAGS` berilsa, u ustun turadi
 5. Yangi build'ni `releases/<timestamp>/` ga yig'adi (`standalone` +
    `.next/static` + `public`)
 6. `current` symlink'ni yangi release'ga ko'rsatadi
@@ -167,6 +168,8 @@ Qaysi bosqichda javob yomonlashsa, muammo o'sha yerda.
 | "Start request repeated too quickly" | `StartLimitBurst=5` eski xatodan qulflab qo'ygan | `systemctl reset-failed davijara` (deploy.sh buni har safar avtomatik qiladi) |
 | Build paytida bare "Bus error" | Node versiyasi yangilangandan keyin qolgan eski native binary'lar | `rm -rf node_modules && npm install` |
 | `.env` da noaniq runtime xatolar | Windows'da tahrirlangan fayl CRLF olib kelgan | deploy.sh buni build bosqichida ushlaydi va to'xtaydi; `sed -i 's/\r$//' .env` bilan tuzating |
+| "Turbopack is not supported on this platform", `GLIBC_2.29 not found` | markaz'da glibc 2.27, native SWC yuklanmaydi | deploy.sh endi o'zi `--webpack` tanlaydi; qo'lda: `BUILD_FLAGS=--webpack bash deploy/deploy.sh` |
+| `git pull` lockfile tufayli rad etildi | Oldingi `npm install` serverdagi npm 10.8.2 bilan lockfile'ni qayta yozgan | deploy.sh endi pull'dan oldin `git checkout -- package-lock.json` qiladi |
 | `npm ci` — EUSAGE | Lockfile npm 10.9.0 bilan yaratilgan, serverda 10.8.2 | Shuning uchun deploy.sh `npm install` ishlatadi, `npm ci` emas |
 
 ## Nima uchun Docker emas
