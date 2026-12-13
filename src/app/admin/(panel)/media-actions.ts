@@ -1,6 +1,7 @@
 "use server";
 
 import { audit } from "@/lib/auth/audit";
+import { bannerLocalesUsing } from "@/lib/data/banner-admin";
 import { NotAuthorisedError, requireUserForAction } from "@/lib/auth/guard";
 import {
   deleteMedia,
@@ -84,7 +85,18 @@ export async function deleteImageAction(
     uploaded again gets the same URL back. Refusing the delete instead would
     need a usage scan across news, pages and every block body, and would still
     be wrong the moment a draft references it.
+
+    The ONE usage that is checked is the homepage banner: it is a single
+    indexed lookup rather than a scan, and a broken image there is the first
+    thing every visitor to the portal sees.
   */
+  const inBanner = bannerLocalesUsing(mediaPath(id));
+  if (inBanner.length > 0) {
+    return {
+      error: `Bu rasm bosh sahifa bannerida turibdi (${inBanner.join(", ")}). Avval “Banner” boʻlimida boshqasiga almashtiring.`,
+    };
+  }
+
   const item = await deleteMedia(id);
   if (!item) return { error: "Rasm topilmadi." };
 

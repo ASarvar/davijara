@@ -120,7 +120,10 @@ set +a
 # with the WASM bindings, so it is picked automatically on such a box — an
 # explicit BUILD_FLAGS still wins.
 if [ -z "${BUILD_FLAGS+x}" ]; then
-  glibc="$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}')"
+  # `|| true`: under pipefail a getconf with no GNU_LIBC_VERSION (non-glibc
+  # box) would otherwise fail this assignment and set -e would end the deploy
+  # silently, before the empty-value check below could run.
+  glibc="$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}' || true)"
   if [ -n "$glibc" ] && [ "$(printf '%s\n' "$glibc" 2.29 | sort -V | head -n1)" != "2.29" ]; then
     echo "glibc $glibc < 2.29: no native SWC, building with webpack"
     BUILD_FLAGS=--webpack

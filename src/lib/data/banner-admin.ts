@@ -51,6 +51,14 @@ export function getBannerSlot(locale: string): BannerSlot {
   return toSlot(locale, row);
 }
 
+/** The locales whose live banner is this stored image, e.g. ["uz", "en"]. */
+export function bannerLocalesUsing(image: string): string[] {
+  const rows = getDb()
+    .prepare("SELECT locale FROM home_banners WHERE image = ?")
+    .all(image) as { locale: string }[];
+  return rows.map((row) => row.locale);
+}
+
 export function saveBannerSlot(
   locale: string,
   data: {

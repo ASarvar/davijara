@@ -1,7 +1,5 @@
-"use client";
-
-import { Link, usePathname } from "@/i18n/navigation";
-import type { HomeBannerArt } from "@/lib/data/banner";
+import { Link } from "@/i18n/navigation";
+import { getHomeBanner } from "@/lib/data/banner";
 import { mediaSrc } from "@/lib/media/src";
 import { Container } from "@/components/layout/section";
 
@@ -9,20 +7,14 @@ import { Container } from "@/components/layout/section";
  * The banner strip directly UNDER the header, on the homepage only. It sat
  * above the header until the operator moved it below the menu (10.11.2026).
  *
- * ── WHY THIS IS A CLIENT COMPONENT ────────────────────────────────────────
- *
- * It is rendered next to `<SiteHeader>`, which lives in the locale layout — so
- * the banner lives there too. But the layout wraps every route, and the
- * banner belongs to the homepage alone: a decorative strip repeated above
- * every document list and search result costs ~200px of reading room on
- * thirty pages to say something the reader already saw on the way in.
- *
- * A layout is a Server Component and cannot ask which route it is wrapping,
- * so the route check happens here, on `usePathname` from @/i18n/navigation
- * (which returns the path WITHOUT the locale prefix, hence a bare "/").
- *
- * Being a client component costs nothing that matters: Next still renders it
- * on the server, so the image is in the initial HTML and there is no pop-in.
+ * A SERVER COMPONENT, rendered by app/[locale]/page.tsx. Until 13.12.2026 it
+ * was a client component in the locale layout that hid itself off the
+ * homepage with `usePathname`. Once its content came from the panel rather
+ * than a code file, that placement served stale banners: every prerendered
+ * page baked the build-time banner into its copy of the shared layout, and
+ * the App Router keeps that layout across client navigation. Rendered by the
+ * homepage, it is read fresh on every request (the route is dynamic), and it
+ * ships no JavaScript.
  *
  * CONTAINED AND ROUNDED, not full-bleed — the same treatment e-auksion gives
  * its own banner, which is the site a citizen most often arrives here from.
@@ -32,14 +24,12 @@ import { Container } from "@/components/layout/section";
  * header rather than as content: pinned edge to edge under an edge-to-edge nav
  * bar, there was nothing to say where the chrome stopped.
  *
- * NOT PART OF THE HEADER. It renders once, here, rather than in `SiteHeader`
- * — a decorative strip repeated above every article, document list and search
- * result would cost ~200px of reading room on thirty pages to say something
- * the reader has already seen on the way in.
+ * NOT PART OF THE HEADER — a decorative strip repeated above every article,
+ * document list and search result would cost ~200px of reading room on
+ * thirty pages to say something the reader has already seen on the way in.
  *
- * WHAT IT SHOWS comes from the panel (/admin/banner, lib/data/banner.ts):
- * the locale layout reads it on the server and passes it in, so this
- * component imports no content of its own. `null` renders nothing.
+ * WHAT IT SHOWS comes from the panel (/admin/banner, lib/data/banner.ts).
+ * No banner saved renders nothing.
  *
  * ONE FILE, shown whole at its own aspect ratio on every width. Nothing is
  * cropped: `object-cover` into a taller mobile box would have to guess which
@@ -47,12 +37,8 @@ import { Container } from "@/components/layout/section";
  * whole strip. (A separate narrow crop was supported in code until the
  * banner moved to the panel; no operator ever supplied one.)
  */
-export function HomeBanner({ art }: { art: HomeBannerArt | null }) {
-  const pathname = usePathname();
-
-  // Homepage only. `usePathname` here is locale-stripped, so "/" covers
-  // /uz, /ru and /en alike.
-  if (pathname !== "/") return null;
+export async function HomeBanner({ locale }: { locale: string }) {
+  const art = await getHomeBanner(locale);
   if (!art) return null;
 
   const { image: src, width, height, alt, href } = art;

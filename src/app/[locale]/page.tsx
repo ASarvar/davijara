@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import type { Locale } from "@/i18n/routing";
 
+import { HomeBanner } from "@/components/sections/home-banner";
 import { Hero } from "@/components/sections/hero";
 import { SearchWidget } from "@/components/sections/search-widget";
 import { ObjectsSection } from "@/components/sections/objects-section";
@@ -95,6 +96,12 @@ export default async function HomePage({
   */
   return (
     <>
+      {/*
+        The panel's banner strip (/admin/banner), directly under the header.
+        Rendered HERE, per request, rather than in the locale layout — see
+        the note where it used to sit in layout.tsx.
+      */}
+      <HomeBanner locale={locale} />
       {/*
         The search panel lives INSIDE the hero, under the stat cards, so the
         masthead is one surface rather than a hero band followed by a tinted

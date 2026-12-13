@@ -19,8 +19,6 @@ import { MotionProvider } from "@/components/motion/motion-provider";
 import { SkipLink } from "@/components/layout/skip-link";
 import { TrafficBeacon } from "@/components/layout/traffic-beacon";
 import { YandexMetrica } from "@/components/layout/yandex-metrica";
-import { HomeBanner } from "@/components/sections/home-banner";
-import { getHomeBanner } from "@/lib/data/banner";
 import { ReadAloud } from "@/components/layout/read-aloud";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Footer } from "@/components/layout/footer";
@@ -167,10 +165,6 @@ export default async function LocaleLayout({
   // generateStaticParams together with next-intl.
   setRequestLocale(locale as Locale);
 
-  // The homepage strip, from the panel (/admin/banner). Read here because
-  // the banner sits in this layout; it draws itself on "/" only.
-  const banner = await getHomeBanner(locale);
-
   /*
     Send only the namespaces that CLIENT components actually read.
 
@@ -183,7 +177,6 @@ export default async function LocaleLayout({
       mobile-nav           -> nav, common
       bottom-nav           -> nav, common
       accessibility-dialog -> topbar
-      home-banner          -> (none; route check only)
       traffic-beacon       -> (none; pathname only)
       site-traffic-live    -> (none; polls /api/traffic)
       yandex-metrica-hit   -> (none; fires ym('hit') on navigation)
@@ -289,16 +282,14 @@ export default async function LocaleLayout({
           <SkipLink />
           <SiteHeader />
           {/*
-            UNDER the header, at the operator's request (10.11.2026); it sat
-            above it until then. Menu first, then the banner, so the page
-            opens on the site's own chrome.
-
-            It renders itself only on the homepage (see home-banner.tsx). It
-            stays here rather than moving into `page.tsx` so its place on the
-            page does not depend on which route renders it, and so a later
-            request to move it back above the header is a swap of two lines.
+            The homepage banner is NOT here any more — it is the first thing
+            in app/[locale]/page.tsx (13.12.2026). Read in this layout, it was
+            baked into every prerendered page's copy of the layout, which the
+            App Router keeps across client navigation: a visitor arriving on a
+            static page and clicking Home saw the build-time banner, not the
+            one saved in /admin/banner. It still sits directly under this
+            header; only its place in the DOM moved, into <main>.
           */}
-          <HomeBanner art={banner} />
           {/*
             Skip-link target. Wrapped in <ViewTransition> so route navigations
             cross-fade instead of snapping; the chrome around it stays put,

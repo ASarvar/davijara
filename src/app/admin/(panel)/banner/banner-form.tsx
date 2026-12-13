@@ -83,7 +83,8 @@ export function BannerForm({
         label="Rasmdagi matn"
         htmlFor={id("alt")}
         hint="Rasmda yozilgan soʻzlarni aynan koʻchiring. Ekranni oʻqiydigan dastur koʻzi ojiz foydalanuvchiga shuni oʻqib beradi."
-        required
+        // Required only with an image — the action enforces the same rule.
+        required={Boolean(fields.image)}
       >
         <TextInput {...bind("alt")} id={id("alt")} maxLength={300} />
       </Field>

@@ -19,6 +19,13 @@ const LOCALE_NAMES: Record<string, string> = {
 
 const MEDIA_PATH = /^\/api\/media\/([0-9a-f]{64})$/;
 
+/*
+  "/uz/imtiyozlar" copied from the address bar. The banner renders its href
+  through next-intl's Link, which adds the locale itself — kept as typed, it
+  would become /uz/uz/imtiyozlar and 404. So a leading locale is stripped.
+*/
+const LOCALE_PREFIX = new RegExp(`^/(?:${routing.locales.join("|")})(?=/|$)`);
+
 const saveSchema = z.object({
   // Validated against the code-owned list, never trusted from the form.
   locale: z.enum(routing.locales),
@@ -34,9 +41,12 @@ const saveSchema = z.object({
     .trim()
     .max(300)
     .refine(
-      (v) => v === "" || /^\/(?!\/)\S*$/.test(v),
+      // No "//host", and no backslash anywhere: browsers read "/\\host" as
+      // "//host" too.
+      (v) => v === "" || /^\/(?!\/)[^\s\\]*$/.test(v),
       "Havola sayt ichidagi manzil boʻlishi kerak, masalan /imtiyozlar.",
-    ),
+    )
+    .transform((v) => (v ? v.replace(LOCALE_PREFIX, "") || "/" : v)),
 });
 
 export async function saveBannerAction(
@@ -82,9 +92,11 @@ export async function saveBannerAction(
       }
       width = item.width;
       height = item.height;
-    } else if (image === before.image) {
+    } else if (image === before.image && before.width && before.height) {
       width = before.width;
       height = before.height;
+    } else if (image === before.image) {
+      return { error: "Rasm oʻlchami saqlanmagan. Rasmni qaytadan yuklang." };
     } else {
       return { error: "Rasmni shu yerda yuklang yoki kutubxonadan tanlang." };
     }
