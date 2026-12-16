@@ -7,7 +7,12 @@ import {
   readSnapshot,
   saveSnapshot,
 } from "@/lib/data/snapshot";
-import { auctionDay, getDistrictsByRegion, inBand } from "@/lib/data/listings";
+import {
+  auctionDay,
+  getDistrictsByRegion,
+  inBand,
+  statusText,
+} from "@/lib/data/listings";
 import type { Listing, ListingQuery } from "@/types/content";
 
 /*
@@ -193,7 +198,10 @@ const OPEN_STATUS = /arizalarni qabul qilish|^савдода$/i;
 
 /** Taking applications, and its auction still ahead — see the header. */
 export function isOffered(listing: Listing, now = Date.now()): boolean {
-  if (!listing.lotStatus || !OPEN_STATUS.test(listing.lotStatus)) return false;
+  // statusText folds the dashboard's ş/ç spelling (16.12.2026) back to sh/ch.
+  if (!listing.lotStatus || !OPEN_STATUS.test(statusText(listing.lotStatus))) {
+    return false;
+  }
   const at = listing.auctionDate ? Date.parse(listing.auctionDate) : NaN;
   return Number.isFinite(at) && at > now;
 }

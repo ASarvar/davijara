@@ -1024,10 +1024,23 @@ const CLOSED_STATUS_MARKERS = ["yakunlandi", "sotilmadi", "zaxiradagi"];
 /** The status every open lot currently carries; used only to detect drift. */
 const KNOWN_OPEN_STATUS = "arizalarni qabul qilish";
 
+/*
+  A status brought to one spelling before it is matched. On 16.12.2026 the
+  privatization dashboard began writing Uzbek Latin with Turkish letters —
+  "Savdoda iştirok etiş uçun elektron arizalarni qabul qiliş", ş (U+015F)
+  for "sh" and ç (U+00E7) for "ch" — and every one of its 778 open lots
+  stopped matching "qabul qilish", so /xususiylashtirish showed 0. Both
+  letters are folded back here, for every feed, so the next source to drift
+  the same way does not empty another page.
+*/
+export function statusText(status: string): string {
+  return status.toLowerCase().replace(/ş/g, "sh").replace(/ç/g, "ch");
+}
+
 export function isOpenForApplications(listing: Listing): boolean {
   // Fallback records carry no status; they are sample data, not auctions.
   if (!listing.lotStatus) return true;
-  const status = listing.lotStatus.toLowerCase();
+  const status = statusText(listing.lotStatus);
   return !CLOSED_STATUS_MARKERS.some((marker) => status.includes(marker));
 }
 
@@ -1042,7 +1055,7 @@ function reportUnknownStatuses(listings: Listing[]): void {
   const unknown = new Set<string>();
   for (const l of listings) {
     if (!l.lotStatus) continue;
-    const s = l.lotStatus.toLowerCase();
+    const s = statusText(l.lotStatus);
     if (s.includes(KNOWN_OPEN_STATUS)) continue;
     if (CLOSED_STATUS_MARKERS.some((m) => s.includes(m))) continue;
     unknown.add(l.lotStatus);
@@ -1481,7 +1494,11 @@ export const fetchSoldYear = unstable_cache(
         answering as though it were still yesterday.
       */
       if (!Number.isFinite(price) || price <= 0) {
-        if (lot.lot_status?.includes("arizalarni qabul qilish")) pending++;
+        if (
+          lot.lot_status &&
+          statusText(lot.lot_status).includes(KNOWN_OPEN_STATUS)
+        )
+          pending++;
         else unsold++;
         continue;
       }
