@@ -12,9 +12,10 @@
     "photo": "/rahbariyat/first-deputy.png"
   },
   "deputy": {
-    "fullName": "Vakant",
+    "fullName": "Muxamedxanov Abror Shuxratovich",
     "phone": "(71) 259 20 02",
-    "receptionHours": "Seshanba 14:00 - 16:00"
+    "receptionHours": "Seshanba 14:00 - 16:00",
+    "photo": "/rahbariyat/deputy-muxamedxanov.jpg"
   },
   "metodologiya": {
     "fullName": "Shxaliyev Ali Allaxshukyur oʻgʻli",
@@ -35,10 +36,10 @@
     "photo": "/markaziy-apparat/shartnoma.png"
   },
   "yuriskonsult": {
-    "fullName": "Abdukarimov Yusup Usanovich",
-    "position": "",
+    "fullName": "Turmuxamedov Alisher Ulugbekovich",
+    "position": "Boʻlim boshligʻi",
     "phone": "(71) 259 21 34",
-    "photo": "/markaziy-apparat/yuriskonsult.png"
+    "photo": "/markaziy-apparat/yuriskonsult.jpg"
   },
   "it": {
     "fullName": "Alibekov Sobir Baxtiyorovich",

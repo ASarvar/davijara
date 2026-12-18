@@ -118,7 +118,7 @@
   },
   "surxondaryo": {
     "region": "Surxondaryo viloyati",
-    "fullName": "Namozov Yoʻldosh Xoliyarovich",
+    "fullName": "Vakant",
     "title": "Hududiy boshqarma boshligʻi",
     "address": "190100, Termiz shahri, M.Qoshgʻariy koʻchasi, 36a-uy",
     "lat": 37.228221979862596,
@@ -127,7 +127,7 @@
     "email": "surxondaryo_markaz@davaktiv.uz",
     "receptionHours": "Dushanba-Juma",
     "appeals": null,
-    "photo": "/hududiy-boshqarmalar/surxondaryo.png"
+    "photo": null
   },
   "fargona": {
     "region": "Fargʻona viloyati",

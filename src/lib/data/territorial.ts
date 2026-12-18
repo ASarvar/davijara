@@ -25,7 +25,8 @@ import { localizeContent, translateText } from "@/lib/i18n/content";
   Changed since, at the operator's word: Andijon's head is vacant
   (15.10.2026); Fargʻona's entry, which was the deputy head Usmanov
   Rustamjon Mansurovich, now names the head, Yulchiyev Sardorbek
-  Turobjonovich, with his photo (26.10.2026).
+  Turobjonovich, with his photo (26.10.2026); Surxondaryo's head is vacant
+  (18.12.2026).
 
   `appeals`: the regionals reference page links every region's "Murojaat"
   to a per-region Telegram bot, but 13 of the 14 are the literal placeholder
