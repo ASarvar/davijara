@@ -215,7 +215,7 @@ export function CardCarousel({
           tabIndex={-1}
           onClick={() => nudge(-1)}
           aria-label={labels.prev}
-          className="border-hairline bg-card text-foreground hover:border-outline pointer-events-auto -ml-3 flex size-10 items-center justify-center rounded-full border [box-shadow:var(--shadow-1)] transition-colors"
+          className="border-hairline bg-popover text-foreground hover:border-outline pointer-events-auto -ml-3 flex size-10 items-center justify-center rounded-full border [box-shadow:var(--shadow-1)] transition-colors"
         >
           <ChevronLeft aria-hidden="true" className="size-5" />
         </button>
@@ -224,7 +224,7 @@ export function CardCarousel({
           tabIndex={-1}
           onClick={() => nudge(1)}
           aria-label={labels.next}
-          className="border-hairline bg-card text-foreground hover:border-outline pointer-events-auto -mr-3 flex size-10 items-center justify-center rounded-full border [box-shadow:var(--shadow-1)] transition-colors"
+          className="border-hairline bg-popover text-foreground hover:border-outline pointer-events-auto -mr-3 flex size-10 items-center justify-center rounded-full border [box-shadow:var(--shadow-1)] transition-colors"
         >
           <ChevronRight aria-hidden="true" className="size-5" />
         </button>

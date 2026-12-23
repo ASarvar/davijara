@@ -40,7 +40,11 @@
 
                     dark (default)      light
       tone="deep"   navy   #07102b      white  #ffffff
-      tone="light"  mist   #eef1f8      mist   #eef1f8
+      tone="light"  raised #091635      mist   #eef1f8
+
+  Until 23.12.2026 tone="light" was mist in the dark theme as well. The
+  operator reported those bands as white patches left behind by night mode,
+  so the pale tone now belongs to the light theme alone.
 
   Every semantic token is re-bound per tone AND per theme, so shadcn/ui
   components adapt automatically — no props, no variants, no prop drilling.
@@ -429,8 +433,23 @@
   --background: var(--color-mist);
 }
 
-/* ── LIGHT tone ──────────────────────────────────────────────────────── */
+/* ── LIGHT tone, dark theme ──────────────────────────────────────────────
+   The alternate surface at night: one step forward from navy, still navy.
+   Only the background moves; every ink, card and border stays on the deep
+   palette it inherits from :root, exactly as the raised surface above does. */
 [data-tone="light"] {
+  --background: var(--color-navy-raised);
+
+  color: var(--foreground);
+  background-color: var(--background);
+}
+
+/* ── LIGHT tone, light theme ─────────────────────────────────────────────
+   Scoped to the theme on purpose: unscoped, this painted mist sections and
+   white cards into the dark theme (see the header, 23.12.2026). The second
+   block with this selector, further down, overrides some of these values and
+   must stay after it.                                                      */
+:root[data-theme="light"] [data-tone="light"] {
   /* Native controls inside a light section follow the light palette. */
   color-scheme: light;
 
@@ -454,9 +473,7 @@
   */
   --background: var(--color-mist);
   --foreground: #07102b;
-  /* Navy, not cobalt: mist sections exist in the DARK theme too, where the
-     identity is gold-on-navy and a third accent would not belong. The light
-     theme overrides this below. */
+  /* Cobalt in practice: the second light-theme block below overrides it. */
   --heading: var(--foreground);
 
   --card: #ffffff;
@@ -522,9 +539,9 @@
 
                     dark (opt-in)       light (default)
       tone="deep"   navy   #07102b      white  #ffffff
-      tone="light"  mist   #eef1f8      mist   #eef1f8
+      tone="light"  raised #091635      mist   #eef1f8
 
-  So the page keeps alternating in both themes — navy/mist in dark, white/mist
+  So the page keeps alternating in both themes — navy/raised in dark, white/mist
   in light. The card colour inverts with it: on white the card is mist, on
   mist the card is white, so a card always reads as a distinct surface from
   the section it sits on.
@@ -698,8 +715,8 @@
   inverse of the block above, which is what keeps the alternation visible.
 
   The four ink tokens are repeated here and that is NOT redundant. A section
-  carrying data-tone="light" matches the plain [data-tone="light"] block on
-  its own element, so every token that block declares wins inside its subtree
+  carrying data-tone="light" matches the first light-tone block on its own
+  element, so every token that block declares wins inside its subtree
   no matter what :root says — specificity does not come into it, because the
   two rules match different elements. Without these lines a mist section in
   the light theme would quietly fall back to navy headings and slate small
@@ -718,7 +735,7 @@
   --muted-foreground: #0d1e45;
   --ring: var(--color-cobalt);
 
-  /* Same reason as the four above: the plain [data-tone="light"] block sets
+  /* Same reason as the four above: the first light-tone block sets
      these on the section itself, so without repeating them a mist section
      would be the one place on the page still wearing gold accents. */
   --accent: rgba(26, 58, 124, 0.12);
@@ -1060,7 +1077,7 @@
   cannot have. On light, flare toward navy instead: darker than the resting
   gold-ink, so the wave still reads.
 */
-[data-tone="light"] .test-mode-letter {
+:root[data-theme="light"] [data-tone="light"] .test-mode-letter {
   --test-mode-flare: var(--color-navy);
 }
 

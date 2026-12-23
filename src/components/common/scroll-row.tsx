@@ -131,7 +131,7 @@ export function ScrollRow({
   };
 
   const button =
-    "border-hairline bg-card text-foreground hover:border-outline pointer-events-auto flex size-10 touch-none items-center justify-center rounded-full border [box-shadow:var(--shadow-1)] transition-[opacity,border-color] select-none";
+    "border-hairline bg-popover text-foreground hover:border-outline pointer-events-auto flex size-10 touch-none items-center justify-center rounded-full border [box-shadow:var(--shadow-1)] transition-[opacity,border-color] select-none";
 
   return (
     <div className="relative">

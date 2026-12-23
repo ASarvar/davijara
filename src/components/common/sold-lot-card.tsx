@@ -117,11 +117,11 @@ export function SoldLotCard({
             translucent tint did not.
           */}
           {rose ? (
-            <span className="bg-card text-foreground border-hairline absolute top-2.5 right-2.5 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums [box-shadow:var(--shadow-1)]">
+            <span className="bg-popover text-foreground border-hairline absolute top-2.5 right-2.5 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums [box-shadow:var(--shadow-1)]">
               ×{multiple.toFixed(1).replace(".", ",")}
             </span>
           ) : multiple != null ? (
-            <span className="bg-card text-muted-foreground border-hairline absolute top-2.5 right-2.5 rounded-full border px-2.5 py-1 text-xs font-medium [box-shadow:var(--shadow-1)]">
+            <span className="bg-popover text-muted-foreground border-hairline absolute top-2.5 right-2.5 rounded-full border px-2.5 py-1 text-xs font-medium [box-shadow:var(--shadow-1)]">
               {labels.noRise}
             </span>
           ) : null}

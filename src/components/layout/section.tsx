@@ -36,8 +36,8 @@ interface SectionProps extends Omit<
   "children"
 > {
   /**
-   * Surface tone. `deep` is navy (the page default), `light` is mist — a
-   * pale tint of the same navy, not a warm cream.
+   * Surface tone. `deep` is the page default, `light` the alternate: mist in
+   * the light theme, navy one step lifted in the dark one.
    *
    * This sets `data-tone`, which re-binds every semantic colour token for
    * the whole subtree (see globals.css). Descendants — including shadcn/ui

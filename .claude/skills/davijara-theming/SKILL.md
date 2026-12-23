@@ -16,8 +16,14 @@ the one brand scale:
 
 ```tsx
 <Section tone="deep">   {/* navy #07102b in dark, white in light */}
-<Section tone="light">  {/* mist #eef1f8 in both */}
+<Section tone="light">  {/* navy-raised #091635 in dark, mist #eef1f8 in light */}
 ```
+
+In the dark theme NO section is pale: `light` was mist there until 23.12.2026,
+and the operator reported it as white patches. `--card` is therefore
+translucent (white @ 4%) on every dark section, so anything that sits ON TOP
+of other content (a carousel arrow, a badge over a photo, a dropdown) takes
+`bg-popover`, which is opaque in every theme.
 
 Both re-bind every semantic colour token for the whole subtree (see
 `src/app/globals.css`). Descendants adapt with no props of their own —
