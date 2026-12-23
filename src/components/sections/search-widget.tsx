@@ -318,7 +318,7 @@ export async function SearchWidget({
           regions={regions}
           districtsByRegion={districtsByRegion}
           initialRegion={current("hudud")}
-          initialDistrict={current("tuman")}
+          initialDistrict={query.district ?? ALL_VALUE}
           labels={{
             region: t("region"),
             anyRegion: t("anyRegion"),

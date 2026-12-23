@@ -1,6 +1,7 @@
 import "server-only";
 
 import { regions } from "@/content/regions";
+import { toOldAlphabet } from "@/lib/alphabet";
 import { tashkentToday } from "@/lib/format";
 import {
   getCadastreInfo,
@@ -328,7 +329,9 @@ export function parseLeaseQuery(
   const region = first(sp.hudud);
   return {
     region: regions.some((r) => r.slug === region) ? region : undefined,
-    district: region ? first(sp.tuman) : undefined,
+    district: region
+      ? toOldAlphabet(first(sp.tuman) ?? "") || undefined
+      : undefined,
     q: first(sp.q)?.slice(0, 40),
   };
 }

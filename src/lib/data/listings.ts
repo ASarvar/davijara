@@ -3,6 +3,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { z } from "zod";
 
+import { toOldAlphabet } from "@/lib/alphabet";
 import { TASHKENT_OFFSET_MS, tashkentToday } from "@/lib/format";
 import { regions } from "@/content/regions";
 import { translateText } from "@/lib/i18n/content";
@@ -236,10 +237,10 @@ export function parseListingQuery(
 
   return {
     region: hudud && hudud !== ALL ? hudud : undefined,
-    // Upstream's own district name, used verbatim as the URL value. There is
-    // no slug to map through, so `?tuman=Jomboy tumani` is matched against
-    // exactly the string the service sent.
-    district: tuman && tuman !== ALL ? tuman : undefined,
+    // Upstream's own district name in the old spelling, used as the URL value.
+    // There is no slug to map through, so `?tuman=Jomboy tumani` is matched
+    // against exactly the string mapApiLot stored.
+    district: tuman && tuman !== ALL ? toOldAlphabet(tuman) : undefined,
     type:
       tur && tur !== ALL && (LISTING_TYPES as readonly string[]).includes(tur)
         ? (tur as ListingType)
@@ -701,7 +702,7 @@ function mapApiLot(lot: ApiLot, regionSlug: string): Listing | null {
       nothing here rather than a lot number that would never match.
     */
     orderId: lot.order_id != null ? String(lot.order_id) : undefined,
-    title: lot.name?.trim() || "Nomsiz lot",
+    title: toOldAlphabet(lot.name?.trim() || "Nomsiz lot"),
     /*
       Region comes from the id we ASKED for, never from `region_title`. The
       service spells names its own way ("Toshkent sh.", "Farg`ona viloyati"
@@ -709,7 +710,7 @@ function mapApiLot(lot: ApiLot, regionSlug: string): Listing | null {
       for several regions and silently drop their lots.
     */
     region: regionSlug,
-    district: lot.district_name?.trim() || undefined,
+    district: toOldAlphabet(lot.district_name?.trim() ?? "") || undefined,
     /*
       Left empty rather than filled with the district. e-auksion does hold a
       street address for these lots ("Sherkurgon MFY Ogajon qishlogi 68-uy"),
@@ -722,7 +723,7 @@ function mapApiLot(lot: ApiLot, regionSlug: string): Listing | null {
     // Already plain so'm — see the note on ApiLot.start_price. No scaling.
     pricePerYear: Number(lot.start_price) || 0,
     auctionDate: lot.auction_date,
-    lotStatus: lot.lot_status?.trim() || undefined,
+    lotStatus: toOldAlphabet(lot.lot_status?.trim() ?? "") || undefined,
     image: lot.image ?? lot.photo_url,
     lat,
     lng,
@@ -801,7 +802,8 @@ const fetchRegion = unstable_cache(
 
     return mapped;
   },
-  ["listings-by-region"],
+  // v2: names and statuses in the old spelling, see lib/alphabet.ts.
+  ["listings-by-region-v2"],
   { revalidate: 300, tags: ["listings"] },
 );
 
@@ -1026,15 +1028,12 @@ const KNOWN_OPEN_STATUS = "arizalarni qabul qilish";
 
 /*
   A status brought to one spelling before it is matched. On 16.12.2026 the
-  privatization dashboard began writing Uzbek Latin with Turkish letters —
-  "Savdoda iştirok etiş uçun elektron arizalarni qabul qiliş", ş (U+015F)
-  for "sh" and ç (U+00E7) for "ch" — and every one of its 778 open lots
-  stopped matching "qabul qilish", so /xususiylashtirish showed 0. Both
-  letters are folded back here, for every feed, so the next source to drift
-  the same way does not empty another page.
+  privatization dashboard moved to the amended alphabet ("qabul qiliş"), and
+  every one of its 778 open lots stopped matching "qabul qilish", so
+  /xususiylashtirish showed 0. See lib/alphabet.ts.
 */
 export function statusText(status: string): string {
-  return status.toLowerCase().replace(/ş/g, "sh").replace(/ç/g, "ch");
+  return toOldAlphabet(status).toLowerCase();
 }
 
 export function isOpenForApplications(listing: Listing): boolean {
@@ -1444,7 +1443,7 @@ export const fetchSoldYear = unstable_cache(
     /*
     Counted per district as well as in total, because the hero narrows to a
     tuman and re-fetching the same 2.7MB once per district would be absurd.
-    The key is upstream's own `district_name`, used verbatim — the same
+    The key is upstream's own `district_name` in the old spelling — the same
     string `?tuman=` carries, so the two cannot disagree about spelling.
   */
     const slug = regions.find((r) => r.apiId === apiId)?.slug ?? String(apiId);
@@ -1511,13 +1510,14 @@ export const fetchSoldYear = unstable_cache(
       seenIds.add(String(id));
 
       sold++;
-      const district = lot.district_name?.trim();
+      const district =
+        toOldAlphabet(lot.district_name?.trim() ?? "") || undefined;
       if (district) byDistrict[district] = (byDistrict[district] ?? 0) + 1;
 
       const start = Number(lot.start_price);
       sales.push({
         id: String(id),
-        title: lot.name?.trim() || "Nomsiz lot",
+        title: toOldAlphabet(lot.name?.trim() || "Nomsiz lot"),
         // The region we ASKED for, never `region_title` — upstream spells
         // those its own way. Same rule as `mapApiLot`.
         region: slug,
@@ -1552,7 +1552,8 @@ export const fetchSoldYear = unstable_cache(
   },
   // v3: `recent` (six weeks) became `sales` (the whole year).
   // v4: added `pending` / `unsold` for the statistics page.
-  ["listings-sold-v4"],
+  // v5: names in the old spelling, see lib/alphabet.ts.
+  ["listings-sold-v5"],
   /*
     THE SAME FIVE MINUTES the catalogue uses, not a day.
 
@@ -1709,7 +1710,7 @@ export function parseSoldQuery(
 
   return {
     region: hudud && hudud !== ALL ? hudud : undefined,
-    district: tuman && tuman !== ALL ? tuman : undefined,
+    district: tuman && tuman !== ALL ? toOldAlphabet(tuman) : undefined,
     /*
       Swapped rather than rejected when the reader picks them the wrong way
       round. Two calendars invite exactly that, and a page that answers "no

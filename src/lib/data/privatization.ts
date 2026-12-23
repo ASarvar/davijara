@@ -2,6 +2,7 @@ import "server-only";
 
 import { unstable_cache } from "next/cache";
 
+import { toOldAlphabet } from "@/lib/alphabet";
 import {
   implausibleDrop,
   readSnapshot,
@@ -138,7 +139,7 @@ function placeName(
   raw: string | null | undefined,
   leaseNames: Map<string, string> | undefined,
 ): string | undefined {
-  const n = raw?.trim();
+  const n = raw ? toOldAlphabet(raw.trim()) : undefined;
   if (!n) return undefined;
   if (/\stumani$/i.test(n)) return n;
   const base = n.replace(CITY_SUFFIX, "").trim();
@@ -169,9 +170,9 @@ function toListing(
   return {
     id: `x-${lotNumber}`,
     kind: "privatization",
-    title: o.name?.trim() || lotNumber,
+    title: toOldAlphabet(o.name?.trim() || lotNumber),
     region,
-    address: o.address?.trim() ?? "",
+    address: toOldAlphabet(o.address?.trim() ?? ""),
     district: placeName(o.districtName, leaseNames[region]),
     /*
       The lot's own area first — that is what is on sale. A building's floor
@@ -185,7 +186,7 @@ function toListing(
       0,
     pricePerYear: positive(o.lot?.startPrice) ?? 0,
     auctionDate: o.lot?.auctionDate ?? undefined,
-    lotStatus: o.lot?.lotStatus?.trim() || undefined,
+    lotStatus: toOldAlphabet(o.lot?.lotStatus?.trim() ?? "") || undefined,
     lat,
     lng,
     lotNumber,
@@ -198,7 +199,7 @@ const OPEN_STATUS = /arizalarni qabul qilish|^савдода$/i;
 
 /** Taking applications, and its auction still ahead — see the header. */
 export function isOffered(listing: Listing, now = Date.now()): boolean {
-  // statusText folds the dashboard's ş/ç spelling (16.12.2026) back to sh/ch.
+  // Through statusText because a snapshot can predate the conversion.
   if (!listing.lotStatus || !OPEN_STATUS.test(statusText(listing.lotStatus))) {
     return false;
   }
@@ -224,11 +225,11 @@ function offeredClock(): number {
 /*
   The shape of a stored Listing, in BOTH the cache key and the snapshot key.
   Bumped whenever toListing changes what it writes (v2 `orderId`, v3 city
-  names, v4 names taken from the lease feed): the cache would otherwise serve
+  names, v4 names taken from the lease feed, v5 old spelling): the cache would otherwise serve
   ten minutes of the old shape after a deploy, and the snapshot — the outage
   fallback — would serve it until the next successful fetch.
 */
-const SHAPE = "v4";
+const SHAPE = "v5";
 const SNAPSHOT_KEY = `privatization:all:${SHAPE}`;
 
 /*
