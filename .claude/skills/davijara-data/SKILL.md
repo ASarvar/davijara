@@ -93,6 +93,14 @@ Carried over from the legacy site and resolved as follows:
   in the query string over plain HTTP, so no URL is ever logged. Dates are typed —
   three are in the future — so the list orders by `contract_id`, not date.
 
+- **An empty region is a real answer.** Before the 2027 holidays the feed had
+  48 open lots nationally and none in Navoiy or Sirdaryo. The site refused that
+  as a fault and showed 110 and 41 stored lots, and filled Qashqadaryo with
+  nine invented samples. Now: there is no sample set (`unavailable` says the
+  source did not answer), a stored lot only vetoes an empty answer while its
+  auction is still ahead, and a lot leaves the catalogue once its auction DAY
+  is over, because upstream changes `lot_status` a day or two late.
+
 - **No bid count exists.** Neither service reports how many raises a lot took —
   there is no bid history, participant count or step field anywhere in either
   response. The sold-lot card shows the rise from the start price instead,

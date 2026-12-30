@@ -52,7 +52,7 @@ export default async function ObjectsPage({
   const query = parseListingQuery(sp);
   const page = parsePage(sp);
   const result = await getListings(query);
-  const { hasMock, asOf } = result;
+  const { asOf } = result;
   // Saralash orders the list and the pager; the map and region totals do not
   // care about order.
   const listings = sortListings(result.listings, parseSort(sp));
@@ -105,10 +105,9 @@ export default async function ObjectsPage({
 
       <Section tone="deep">
         <ObjectsExplorer
-          showCount
+          showCount={!result.unavailable}
           listings={listings}
           summaries={summaries}
-          hasMock={hasMock}
           asOf={asOf}
           // The catalogue always lists lots; region totals are a homepage
           // overview device, not what someone opening /obyektlar wants.
@@ -119,7 +118,13 @@ export default async function ObjectsPage({
           perPage={12}
           filterQuery={filterParams.toString()}
           basePath="/ijaraga-obyektlar"
-          emptyLabel={t("emptyFiltered")}
+          emptyLabel={t(
+            result.unavailable
+              ? "unavailable"
+              : isEmptyQuery(query)
+                ? "none"
+                : "emptyFiltered",
+          )}
           /*
             THE LIST, not the map, unless the URL says otherwise. Someone who
             opens the catalogue came to read lots; the map is one tab away and

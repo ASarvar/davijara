@@ -96,11 +96,6 @@ export interface Listing {
    * at a room that is not open.
    */
   liveAuctionUrl?: string;
-  /**
-   * True for generated sample records. The UI surfaces this so a mock lot is
-   * never mistaken for a real state asset — see lib/data/listings.ts.
-   */
-  isMock?: boolean;
 }
 
 /**

@@ -15,10 +15,8 @@ import { cn } from "@/lib/utils";
  * is what makes serving them honest, so every path that can return `asOf`
  * renders this.
  *
- * DELIBERATELY QUIETER THAN THE MOCK NOTICE, and the difference is the point.
- * Sample lots get a dashed alarm box because they are not real property; these
- * are real records with a timestamp on them, so they get a muted line. Reading
- * both as equally alarming would train readers to ignore the one that matters.
+ * A MUTED LINE, not an alarm box: these are real records with a timestamp on
+ * them.
  *
  * The string lives in the `common` namespace, not one of its own: this renders
  * inside `objects-explorer`, a client component, and the locale layout

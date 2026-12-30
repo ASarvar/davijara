@@ -40,7 +40,8 @@ export async function MarketSwitch({
   searchParams,
 }: {
   market: ListingsMarket;
-  counts: Record<ListingsMarket, number>;
+  /** Undefined for a set that could not be read: no chip, never a false 0. */
+  counts: Record<ListingsMarket, number | undefined>;
   searchParams: Record<string, string | string[] | undefined>;
 }) {
   const t = await getTranslations("objects");
@@ -114,16 +115,18 @@ export async function MarketSwitch({
                   )}
                 />
                 {label}
-                <span
-                  className={cn(
-                    "rounded-full px-2 py-px text-xs font-medium tabular-nums transition-colors duration-200",
-                    active
-                      ? "bg-accent text-accent-foreground"
-                      : "bg-secondary text-muted-foreground",
-                  )}
-                >
-                  {formatNumber(counts[value])}
-                </span>
+                {counts[value] === undefined ? null : (
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-px text-xs font-medium tabular-nums transition-colors duration-200",
+                      active
+                        ? "bg-accent text-accent-foreground"
+                        : "bg-secondary text-muted-foreground",
+                    )}
+                  >
+                    {formatNumber(counts[value])}
+                  </span>
+                )}
               </Link>
             </li>
           );

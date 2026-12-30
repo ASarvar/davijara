@@ -214,7 +214,6 @@
     "badgeNew": "Yangi lot",
     "empty": "Tanlangan shartlarga mos obyekt topilmadi.",
     "startPrice": "Boshlangʻich narx",
-    "badgeMock": "Namunaviy",
     "auctionCountdown": "Savdo boshlanishiga",
     "auctionDay": "Savdo kuni",
     "areaValue": "Maydoni: {area}",
@@ -456,6 +455,8 @@
     "mapPending": "Xarita tayyorlanmoqda — obyektning aniq joylashuvi tasdiqlangach qoʻshiladi."
   },
   "objects": {
+    "none": "Hozircha ijaraga taklif etilayotgan obyekt yoʻq.",
+    "unavailable": "Obyektlar roʻyxatini hozir olib boʻlmadi. Birozdan keyin qayta urinib koʻring.",
     "marketLabel": "Taklif turi",
     "marketLease": "Ijara",
     "marketSale": "Xususiylashtirish",
@@ -486,7 +487,6 @@
       "ishlab-chiqarish": "Ishlab chiqarish",
       "mamuriy": "Ma'muriy bino"
     },
-    "mapMock": "Namunaviy yozuv",
     "mapDetails": "E-auksionda ko'rish",
     "mapLot": "Lot №",
     "mapZoomHint": "Kattalashtirish uchun Ctrl + Scroll",
@@ -494,7 +494,6 @@
     "auctionStarted": "Savdo boshlandi",
     "mapFullscreenEnter": "Butun ekranga ochish",
     "mapFullscreenExit": "Butun ekrandan chiqish",
-    "mockNotice": "Ko'rsatilayotgan obyektlar hozircha <b>namunaviy</b> — ular tizim ishini ko'rsatish uchun yaratilgan va haqiqiy davlat mulki emas. Rasmiy ma'lumot uchun <link>e-auksion.uz</link> saytiga murojaat qiling.",
     "pageLedeFiltered": "Tanlangan shartlar bo'yicha natijalar",
     "showAll": "Yana {n} ta obyekt — barchasini ko'rish",
     "mapLiveView": "Joriy savdoni koʻrish",

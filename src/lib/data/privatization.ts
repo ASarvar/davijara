@@ -10,7 +10,7 @@ import {
 } from "@/lib/data/snapshot";
 import {
   auctionDay,
-  getDistrictsByRegion,
+  getKnownDistrictsByRegion,
   inBand,
   statusText,
 } from "@/lib/data/listings";
@@ -266,7 +266,7 @@ const fetchAll = unstable_cache(
     const leaseNames: Record<string, Map<string, string>> = {};
     try {
       for (const [slug, names] of Object.entries(
-        await getDistrictsByRegion(),
+        await getKnownDistrictsByRegion(),
       )) {
         leaseNames[slug] = new Map(names.map((d) => [norm(d), d]));
       }

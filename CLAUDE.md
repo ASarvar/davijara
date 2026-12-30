@@ -161,7 +161,7 @@ Locales `uz` (default) / `ru` / `en`, always prefixed (`/uz/imtiyozlar`).
   way `stale-notice` and `auction-countdown` do.
 - A sentence with a link or emphasis inside it is **one** rich-text message
   (`t.rich`), never fragments concatenated around markup — `common.staleNotice`
-  and `objects.mockNotice` are the pattern. Word order moves between languages;
+  and `objects.resultCount` are the pattern. Word order moves between languages;
   concatenation hard-codes Uzbek's.
 
 `npm run check:i18n` finds strings written into a component instead of

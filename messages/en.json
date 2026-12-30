@@ -215,7 +215,6 @@
     "badgeNew": "New Lot",
     "empty": "No properties match the selected criteria.",
     "startPrice": "Starting Price",
-    "badgeMock": "Sample",
     "auctionCountdown": "Auction Starts In",
     "auctionDay": "Auction Day",
     "areaValue": "Area: {area}",
@@ -457,6 +456,8 @@
     "mapPending": "The map will appear once the property's exact location has been confirmed."
   },
   "objects": {
+    "none": "No properties are currently available for rent.",
+    "unavailable": "The property list could not be loaded. Please try again shortly.",
     "marketLabel": "Offer Type",
     "marketLease": "Rental",
     "marketSale": "Privatisation",
@@ -487,7 +488,6 @@
       "ishlab-chiqarish": "Industrial",
       "mamuriy": "Administrative Buildings"
     },
-    "mapMock": "Sample Record",
     "mapDetails": "View on E-auksion",
     "mapLot": "Lot No.",
     "mapZoomHint": "Ctrl + scroll to zoom",
@@ -495,7 +495,6 @@
     "auctionStarted": "Auction Has Started",
     "mapFullscreenEnter": "Enter Full Screen",
     "mapFullscreenExit": "Exit Full Screen",
-    "mockNotice": "The properties shown are <b>demonstration examples</b>. They were created to test the system and do not represent actual state-owned properties. Official information is available at <link>e-auksion.uz</link>.",
     "pageLedeFiltered": "Results for the Selected Criteria",
     "showAll": "{count, plural, one {{n} more property} other {{n} more properties}} — View All",
     "mapLiveView": "View Current Auctions",

@@ -7,8 +7,7 @@ import { toOldAlphabet } from "@/lib/alphabet";
 import { TASHKENT_OFFSET_MS, tashkentToday, tashkentYear } from "@/lib/format";
 import { regions } from "@/content/regions";
 import { translateText } from "@/lib/i18n/content";
-import { featuredListings } from "@/content/homepage";
-import { mockListings } from "@/content/listings-mock";
+import { within } from "@/lib/data/deadline";
 import {
   implausibleDrop,
   olderOf,
@@ -188,6 +187,22 @@ function auctionAt(listing: Listing): number | null {
   if (!listing.auctionDate) return null;
   const t = new Date(listing.auctionDate).getTime();
   return Number.isFinite(t) ? t : null;
+}
+
+/**
+ * True once the Tashkent day a lot was auctioned on is over.
+ *
+ * The status alone does not take such a lot off the list: upstream moves it a
+ * day or two late. On 30.12.2026, 43 of the 48 lots still marked "arizalarni
+ * qabul qilish" had been auctioned on the 29th or that morning. Nobody can
+ * apply for them, so they are not on offer. The whole DAY rather than the
+ * start time, because a lot being bid on right now must stay for the live
+ * pins to find (live-auctions.ts). A lot with no readable date is kept: the
+ * date says nothing about it, so its status decides.
+ */
+function isAuctionDayOver(listing: Listing, now: number): boolean {
+  const at = auctionAt(listing);
+  return at != null && auctionDay(at) < auctionDay(now);
 }
 
 /**
@@ -788,22 +803,44 @@ const fetchRegion = unstable_cache(
       is gone. Inside `unstable_cache`, so it costs one write per revalidation
       window rather than one per render.
     */
-    // An empty answer from a region that had lots is a fault, not a fact —
-    // see implausibleDrop. Thrown before the snapshot is touched.
+    /*
+      An empty answer from a region that had lots is a fault (see
+      implausibleDrop) unless their auctions have simply been held, so only
+      stored lots STILL AHEAD count against it. Without that, a region sold
+      out for the holidays was refused: on 30.12.2026 Navoiy showed 110 lots
+      and Sirdaryo 41 while the feed, correctly, had none.
+      Thrown before the snapshot is touched.
+    */
     const fault = implausibleDrop(
       snapshotKeys.listingsRegion(slug),
       mapped.length,
-      (stored) => (Array.isArray(stored) ? stored.length : undefined),
+      (stored) =>
+        Array.isArray(stored)
+          ? (stored as Listing[]).filter((l) => {
+              const at = auctionAt(l);
+              return at == null || at > Date.now();
+            }).length
+          : undefined,
       { floor: 0.01 },
     );
     if (fault) throw new Error(fault);
 
-    saveSnapshot(snapshotKeys.listingsRegion(slug), mapped);
+    /*
+      The first lots after an empty answer are written at once. The six-hour
+      write interval would otherwise keep "no lots" as the outage fallback for
+      a region that has them.
+    */
+    const key = snapshotKeys.listingsRegion(slug);
+    const stored = readSnapshot<unknown>(key)?.data;
+    const refill =
+      mapped.length > 0 && Array.isArray(stored) && stored.length === 0;
+    saveSnapshot(key, mapped, refill ? 0 : undefined);
 
     return mapped;
   },
   // v2: names and statuses in the old spelling, see lib/alphabet.ts.
-  ["listings-by-region-v2"],
+  // v3: drops entries kept alive by the refusals described above.
+  ["listings-by-region-v3"],
   { revalidate: 300, tags: ["listings"] },
 );
 
@@ -1037,7 +1074,7 @@ export function statusText(status: string): string {
 }
 
 export function isOpenForApplications(listing: Listing): boolean {
-  // Fallback records carry no status; they are sample data, not auctions.
+  // No status sent: nothing says it is closed.
   if (!listing.lotStatus) return true;
   const status = statusText(listing.lotStatus);
   return !CLOSED_STATUS_MARKERS.some((marker) => status.includes(marker));
@@ -1069,13 +1106,8 @@ function reportUnknownStatuses(listings: Listing[]): void {
 
 /* ── Public API ───────────────────────────────────────────────────────── */
 
-/** Verified records first, so real lots outrank mock ones in any ordering. */
-const fallbackListings: Listing[] = [...featuredListings, ...mockListings];
-
 export interface ListingsResult {
   listings: Listing[];
-  /** True when any record on screen is generated rather than verified. */
-  hasMock: boolean;
   /**
    * Where the records came from.
    *
@@ -1083,7 +1115,7 @@ export interface ListingsResult {
    * it sent — genuine records, but not necessarily today's. Whenever it is
    * set, `asOf` is too, and the page must print the date: see snapshot.ts.
    */
-  source: "api" | "snapshot" | "mock";
+  source: "api" | "snapshot";
   /** When the snapshot was taken — ISO, and only set for `source: "snapshot"`. */
   asOf?: string;
   /**
@@ -1093,6 +1125,12 @@ export interface ListingsResult {
    * would state thirteen regions' total as the country's. See getHeroStats.
    */
   incomplete?: boolean;
+  /**
+   * True when `listings` is empty and at least one region asked for could not
+   * be read, or no feed is configured. The lots may be in the unread region,
+   * so the page must say it has no answer rather than "no lots".
+   */
+  unavailable?: boolean;
 }
 
 export async function getListings(
@@ -1131,7 +1169,8 @@ export async function getListings(
 
       const slug = wanted[i].slug;
       const snap = readSnapshot<Listing[]>(snapshotKeys.listingsRegion(slug));
-      if (snap && Array.isArray(snap.data) && snap.data.length > 0) {
+      // An empty stored answer is an answer: the region had no lots.
+      if (snap && Array.isArray(snap.data)) {
         listings.push(...snap.data.map(withDerivedUrls));
         asOf = olderOf(asOf, snap.fetchedAt);
       } else {
@@ -1146,42 +1185,30 @@ export async function getListings(
       );
     }
 
-    /*
-      One region being down must not empty the whole map, but every region
-      being down with nothing stored means we have nothing — fall through to
-      the sample set and its visible notice rather than claim the country has
-      no property.
-    */
-    if (listings.length > 0) {
-      reportUnknownStatuses(listings);
-      const open = listings.filter(isOpenForApplications);
-      return {
-        listings: await filterByPublished(
-          filterListings(open, query),
-          query.publishedDate,
-        ),
-        hasMock: false,
-        source: asOf ? "snapshot" : "api",
-        asOf,
-        incomplete: failed.length > 0,
-      };
-    }
+    reportUnknownStatuses(listings);
+    const now = Date.now();
+    const open = listings.filter(
+      (l) => isOpenForApplications(l) && !isAuctionDayOver(l, now),
+    );
+    const matching = await filterByPublished(
+      filterListings(open, query),
+      query.publishedDate,
+    );
+    return {
+      listings: matching,
+      source: asOf ? "snapshot" : "api",
+      asOf,
+      incomplete: failed.length > 0,
+      unavailable: failed.length > 0 && matching.length === 0,
+    };
   }
 
   /*
-    Never fail the page because the catalogue is unreachable. Someone looking
-    for state property is better served by the fallback set plus a visible
-    notice than by an error screen.
+    No feed configured. Never sample lots: until 30.12.2026 a set of invented
+    ones stood in here, and because an EMPTY region also ended up here, the
+    live site offered nine of them as Qashqadaryo's state property.
   */
-  // The sample set has no publication dates, so a day asks for nothing.
-  const listings = query.publishedDate
-    ? []
-    : filterListings(fallbackListings, query);
-  return {
-    listings,
-    hasMock: listings.some((l) => l.isMock),
-    source: "mock",
-  };
+  return { listings: [], source: "api", incomplete: true, unavailable: true };
 }
 
 interface UpcomingLot {
@@ -1286,7 +1313,7 @@ export async function getUpcomingAuctions(
   const now = Date.now();
   const pool = upcomingLots(listings, now);
   if (pool.length === 0) {
-    return { listings: [], hasMock: false, source, asOf };
+    return { listings: [], source, asOf };
   }
 
   /* Mulberry32 — small, fast, and identical everywhere it runs. */
@@ -1312,7 +1339,6 @@ export async function getUpcomingAuctions(
   const picked = pool.slice(0, poolSize).map((u) => u.listing);
   return {
     listings: picked,
-    hasMock: picked.some((l) => l.isMock),
     source,
     asOf,
   };
@@ -1953,6 +1979,77 @@ export async function getDistrictsByRegion(): Promise<
     regions.map(async (r) => [r.slug, await getDistricts(r.slug)] as const),
   );
   return Object.fromEntries(entries.filter(([, list]) => list.length > 0));
+}
+
+/*
+  One district, however its apostrophes were typed. The feed changed them
+  between years: 2025 sales say "Do`stlik tumani" where 2026 says "Do'stlik
+  tumani", 54 names in all, and one 2025 "Xonobod" has a Cyrillic "о" in it.
+*/
+const districtKey = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/\u043e/g, "o")
+    .replace(/[^a-z ]/g, "");
+
+/** How long the known districts wait for the year's results. */
+const KNOWN_DISTRICTS_DEADLINE_MS = 6_000;
+
+/**
+ * Every district the feed has named lately: those with an open lot, plus those
+ * that leased one this year or last. Both years, always: in January this year
+ * alone would be the two or three districts that have had an auction.
+ *
+ * For uses that must not shrink with the catalogue. Before the 2027 holidays
+ * one open lot was left in the country, and a list built from open lots alone
+ * would have taken the tuman choice away from the hero's contract figures, and
+ * the city names away from the privatization lots (`placeName`). All of it is
+ * the one feed; where its spelling changed over time, the latest is used.
+ *
+ * A panel that only searches the catalogue keeps `getDistrictsByRegion`.
+ */
+export async function getKnownDistrictsByRegion(): Promise<
+  Record<string, string[]>
+> {
+  // Not getSoldDistrictsByRegion: that one has no stored fallback, and an
+  // outage is when the open list is empty too.
+  const sold = async (year: number) => {
+    const answer = await within(
+      fetchSoldYearForRegions([...regions], year),
+      KNOWN_DISTRICTS_DEADLINE_MS,
+    );
+    const names: Record<string, Set<string>> = {};
+    for (const { sales } of answer?.results ?? []) {
+      for (const { region, district } of sales) {
+        if (district) (names[region] ??= new Set()).add(district);
+      }
+    }
+    return names;
+  };
+  const year = tashkentYear();
+  const [open, current, previous] = await Promise.all([
+    getDistrictsByRegion(),
+    sold(year),
+    sold(year - 1),
+  ]);
+
+  const out: Record<string, string[]> = {};
+  for (const { slug } of regions) {
+    // Newest source first: the first spelling met is the one kept.
+    const names = new Map<string, string>();
+    for (const name of [
+      ...(open[slug] ?? []),
+      ...(current[slug] ?? []),
+      ...(previous[slug] ?? []),
+    ]) {
+      const key = districtKey(name);
+      if (!names.has(key)) names.set(key, name);
+    }
+    if (names.size > 0) {
+      out[slug] = [...names.values()].sort((a, b) => a.localeCompare(b, "uz"));
+    }
+  }
+  return out;
 }
 
 /**

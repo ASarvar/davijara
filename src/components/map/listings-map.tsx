@@ -700,7 +700,6 @@ export function ListingsMap({
   /** Locale-prefixed link for a lot. */
   detailHref: (listing: Listing) => string;
   labels: {
-    mock: string;
     details: string;
     lot: string;
     zoomHint: string;
@@ -772,9 +771,9 @@ export function ListingsMap({
       <FitToListings listings={listings} />
 
       {/*
-        Clustering keeps the map readable as the catalogue grows: the mock set
-        already overlaps heavily around region centres, and a live API
-        returning thousands would be an unreadable mat of pins. Clicking a
+        Clustering keeps the map readable: lots overlap heavily around
+        region centres, and a full catalogue of over a thousand would be an
+        unreadable mat of pins. Clicking a
         cluster zooms in; `spiderfy` fans out pins sharing a spot.
       */}
       <MarkerClusterGroup
@@ -842,7 +841,7 @@ export function ListingsMap({
                 <div className="w-full shrink-0 px-3.5 pb-3.5 sm:w-1/2 sm:self-stretch sm:pr-0">
                   <div className="h-full overflow-hidden rounded-[10px] bg-[#eef1f8]">
                     <LotImage
-                      orderId={listing.isMock ? undefined : listing.orderId}
+                      orderId={listing.orderId}
                       region={listing.region}
                       sale={listing.kind === "privatization"}
                       eager
@@ -897,11 +896,8 @@ export function ListingsMap({
                   ) : null}
 
                   {/*
-                    Same live countdown as the homepage's LotCard. Mock and
-                    fallback listings never carry `auctionDate` (see
-                    content/listings-mock.ts), so this simply does not render
-                    for them rather than fabricating a time for a sample
-                    record.
+                    Same live countdown as the homepage's LotCard. Not rendered
+                    for a lot upstream sent without a date.
 
                     Ticks on its own client-side clock; nothing here re-renders
                     the marker or the map to drive it.
@@ -928,20 +924,14 @@ export function ListingsMap({
                     </span>
                   ) : null}
 
-                  {listing.isMock ? (
-                    <span className="mt-2 block text-xs text-[#3d4a6b] italic">
-                      {labels.mock}
-                    </span>
-                  ) : (
-                    <a
-                      href={detailHref(listing)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-2.5 inline-block text-xs font-medium text-[#1a3a7c] underline"
-                    >
-                      {labels.details}
-                    </a>
-                  )}
+                  <a
+                    href={detailHref(listing)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2.5 inline-block text-xs font-medium text-[#1a3a7c] underline"
+                  >
+                    {labels.details}
+                  </a>
 
                   {/*
                     The bidding room, styled exactly like the offer link above
@@ -952,13 +942,10 @@ export function ListingsMap({
 
                     ONLY while e-auksion lists the lot's room as open —
                     lib/data/live-auctions.ts carries why that list is read
-                    rather than worked out here. Withheld for mock records,
-                    which have no lot behind them, and for lots upstream sent
-                    with no number.
+                    rather than worked out here. Withheld for lots
+                    upstream sent with no number.
                   */}
-                  {!listing.isMock &&
-                  listing.liveAuctionUrl &&
-                  isLive(listing) ? (
+                  {listing.liveAuctionUrl && isLive(listing) ? (
                     <a
                       href={listing.liveAuctionUrl}
                       target="_blank"

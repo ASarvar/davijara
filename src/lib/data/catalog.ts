@@ -3,7 +3,6 @@ import "server-only";
 import { regions } from "@/content/regions";
 import {
   documents,
-  featuredListings,
   heroStats,
   impactStats,
   privilegeCategories,
@@ -45,42 +44,12 @@ import type {
   Async by design — see the note in privileges.ts.
 */
 
-export interface ListingFilter {
-  region?: string;
-  type?: string;
-  /** Inclusive area bounds in m². */
-  minArea?: number;
-  maxArea?: number;
-  /** Inclusive annual price bounds in so'm. */
-  maxPrice?: number;
-}
-
 export async function getRegions(locale?: string): Promise<Region[]> {
   return localizeContent(regions, locale);
 }
 
 export async function getRegion(slug: string): Promise<Region | undefined> {
   return regions.find((r) => r.slug === slug);
-}
-
-export async function getListings(filter?: ListingFilter): Promise<Listing[]> {
-  let result = featuredListings;
-  if (!filter) return result;
-
-  if (filter.region) result = result.filter((l) => l.region === filter.region);
-  if (filter.type) result = result.filter((l) => l.type === filter.type);
-  if (filter.minArea != null)
-    result = result.filter((l) => l.area >= filter.minArea!);
-  if (filter.maxArea != null)
-    result = result.filter((l) => l.area <= filter.maxArea!);
-  if (filter.maxPrice != null)
-    result = result.filter((l) => l.pricePerYear <= filter.maxPrice!);
-
-  return result;
-}
-
-export async function getFeaturedListings(limit = 3): Promise<Listing[]> {
-  return featuredListings.slice(0, limit);
 }
 
 export async function getDocuments(
@@ -305,22 +274,24 @@ async function heroStatsFor(
   ]);
 
   /*
-    `mock` is never a figure — a count over generated sample lots must not
-    reach this row — and neither is `incomplete`: a region that failed with
-    nothing stored is missing from the sum, and thirteen regions' total is not
+    `incomplete` is never a figure: a region that failed with nothing stored is missing from the sum, and thirteen regions' total is not
     the country's.
   */
-  const objects = latestFigure(
-    "objects",
-    nowScope,
-    lease && lease.source !== "mock" && !lease.incomplete
-      ? {
-          data: lease.listings.length,
-          asOf: lease.source === "snapshot" ? lease.asOf : undefined,
-        }
-      : null,
-    isCount,
-  );
+  const openNow = lease && !lease.incomplete ? lease : null;
+  const openLots = openNow
+    ? {
+        data: openNow.listings.length,
+        asOf: openNow.source === "snapshot" ? openNow.asOf : undefined,
+      }
+    : null;
+  /*
+    Counted from stored lots, it is used as it is: ended auctions have already
+    been taken out of it, and it equals the page the card opens. The stored
+    FIGURE may be newer, but nothing takes an ended auction out of a number.
+  */
+  const objects = openLots?.asOf
+    ? openLots
+    : latestFigure("objects", nowScope, openLots, isCount);
   const contracts = latestFigure(
     "register",
     scope,

@@ -172,54 +172,6 @@ export const privilegeCategories = [
   },
 ];
 
-/*
-  The legacy markup reused ONE image for all three listing cards and hotlinked
-  it to media.e-auksion.uz. `image` is intentionally omitted until real,
-  self-hosted photography exists — the card falls back to a branded
-  placeholder rather than showing the same building three times.
-*/
-export const featuredListings: Listing[] = [
-  {
-    id: "lot-24364329",
-    title: "Noturar joy binosi, 1-qavat, alohida kirish",
-    region: "toshkent-shahri",
-    address: "Toshkent sh., Yakkasaroy tumani",
-    type: "noturar",
-    area: 126,
-    pricePerYear: 86_400_000,
-    // District centres, not surveyed plot coordinates — precise positions
-    // should arrive with the listings API rather than be guessed here.
-    lat: 41.2802,
-    lng: 69.2418,
-    lotNumber: "24364329",
-    auctionUrl: "https://e-auksion.uz/lot-view?lot_id=24364329",
-  },
-  {
-    id: "lot-24364512",
-    title: "Ishlab chiqarish ombori, temir yoʻl tarmogʻiga yaqin",
-    region: "samarqand",
-    address: "Samarqand vil., Kattaqoʻrgʻon tumani",
-    type: "ishlab-chiqarish",
-    area: 480,
-    pricePerYear: 124_000_000,
-    lat: 39.8993,
-    lng: 66.2536,
-    lotNumber: "24364512",
-  },
-  {
-    id: "lot-24364718",
-    title: "Ma'muriy bino xonalari, ijtimoiy soha uchun",
-    region: "fargona",
-    address: "Farg'ona sh., markaziy hudud",
-    type: "mamuriy",
-    area: 92,
-    pricePerYear: 51_700_000,
-    lat: 40.3894,
-    lng: 71.7869,
-    lotNumber: "24364718",
-  },
-];
-
 export const documents: DocItem[] = [
   {
     id: "vm-660",

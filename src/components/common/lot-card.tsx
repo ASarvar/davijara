@@ -102,8 +102,7 @@ export function LotCard({
 
             `listing.image` is passed through when the list endpoint happens to
             carry one; otherwise LotImage resolves it from the order endpoint,
-            lazily, once the card is near the viewport. Sample records never
-            get a lookup — they have no real order behind them.
+            lazily, once the card is near the viewport.
 
             ONE element for both cases, not two. `listing.image` used to render
             its own `<img>` beside this, and being a separate element it kept
@@ -114,23 +113,17 @@ export function LotCard({
           */}
           <LotImage
             photo={listing.image}
-            orderId={listing.isMock ? undefined : listing.orderId}
+            orderId={listing.orderId}
             region={listing.region}
             sale={listing.kind === "privatization"}
             className="h-full w-full"
           />
 
-          {listing.isMock ? (
-            <span className="absolute top-2.5 right-2.5 rounded-full bg-[color:var(--color-navy)]/85 px-2.5 py-0.5 text-xs text-[color:var(--color-gold-light)] backdrop-blur-sm">
-              {t("badgeMock")}
-            </span>
-          ) : null}
-
           {/*
             A SALE, said in words on the photo — the price under it reads the
             same as a lease's starting price, and a reader skimming a grid must
             not take a building for sale for a room to rent. Navy on the photo
-            like the mock badge, so it reads in every theme; the word carries
+            so it reads in every theme; the word carries
             it in high contrast.
           */}
           {listing.kind === "privatization" ? (

@@ -36,6 +36,7 @@ export async function ObjectsSection({
   searchParams: Record<string, string | string[] | undefined>;
 }) {
   const t = await getTranslations("map");
+  const to = await getTranslations("objects");
   const query = parseListingQuery(searchParams);
   const market = parseMarket(searchParams);
   const sale = market === "xususiylashtirish";
@@ -72,6 +73,14 @@ export async function ObjectsSection({
     searchParams,
   );
 
+  /* Three different facts: no answer, nothing on offer, nothing matching. */
+  const unavailable = sale ? privatization.unavailable : lease.unavailable;
+  const emptyLabel = unavailable
+    ? to("unavailable")
+    : !sale && isEmptyQuery(query)
+      ? to("none")
+      : undefined;
+
   return (
     <Section tone="deep" id="obyektlar-xarita" className="scroll-mt-24">
       {/*
@@ -89,8 +98,10 @@ export async function ObjectsSection({
         <MarketSwitch
           market={market}
           counts={{
-            ijara: lease.listings.length,
-            xususiylashtirish: privatization.listings.length,
+            ijara: lease.unavailable ? undefined : lease.listings.length,
+            xususiylashtirish: privatization.unavailable
+              ? undefined
+              : privatization.listings.length,
           }}
           searchParams={searchParams}
         />
@@ -106,10 +117,10 @@ export async function ObjectsSection({
       <ObjectsExplorer
         listings={listings}
         summaries={summaries}
-        hasMock={sale ? false : lease.hasMock}
         asOf={sale ? privatization.asOf : lease.asOf}
         showLots={!isEmptyQuery(query)}
         perPage={9}
+        emptyLabel={emptyLabel}
         moreHref={moreHref}
         view={parseView(searchParams)}
         market={market}

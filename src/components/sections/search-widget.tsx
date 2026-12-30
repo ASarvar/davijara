@@ -8,6 +8,7 @@ import {
   FILTER_KEYS,
   getAuctionDays,
   getDistrictsByRegion,
+  getKnownDistrictsByRegion,
   getPublishedDays,
   parseListingQuery,
   PUBLISHED_DAY_KEY,
@@ -162,9 +163,14 @@ export async function SearchWidget({
   // The whole region→district map, so the tuman dropdown can narrow the
   // instant a region is picked rather than after a submit. Reads through the
   // same cached per-region fetches the results do.
+  //
+  // The homepage panel (no `action`) also narrows the hero's contract figures,
+  // so it offers every known district; a catalogue only those with lots.
   const districtsByRegion = sale
     ? await getPrivatizationDistrictsByRegion()
-    : await getDistrictsByRegion();
+    : action
+      ? await getDistrictsByRegion()
+      : await getKnownDistrictsByRegion();
 
   /*
     The days the calendar may offer, scoped to the rest of the active search —
@@ -180,6 +186,19 @@ export async function SearchWidget({
   */
   const published = auctionDay && !sale;
   const query = parseListingQuery(values ?? {});
+  /*
+    The district being searched is always in the list, with lots or not. A
+    link from the homepage can carry one that has none, and a field that then
+    read "all" would hide a filter that is in force.
+  */
+  if (query.region && query.district) {
+    const list = districtsByRegion[query.region] ?? [];
+    if (!list.includes(query.district)) {
+      districtsByRegion[query.region] = [...list, query.district].sort((a, b) =>
+        a.localeCompare(b, "uz"),
+      );
+    }
+  }
   const [auctionDays, publishedDays] = await Promise.all([
     auctionDay
       ? sale

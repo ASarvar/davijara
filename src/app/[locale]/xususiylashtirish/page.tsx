@@ -112,7 +112,6 @@ export default async function PrivatizationPage({
           showCount
           listings={listings}
           summaries={summaries}
-          hasMock={false}
           showLots
           page={page}
           perPage={12}

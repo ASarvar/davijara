@@ -10,7 +10,6 @@ import {
   LayoutList,
   MapPin,
   Radio,
-  TriangleAlert,
 } from "lucide-react";
 
 import { useSearchParams } from "next/navigation";
@@ -283,7 +282,6 @@ function Pagination({
 export function ObjectsExplorer({
   listings,
   summaries,
-  hasMock,
   showLots,
   page = 1,
   perPage,
@@ -298,7 +296,6 @@ export function ObjectsExplorer({
 }: {
   listings: Listing[];
   summaries: RegionSummary[];
-  hasMock: boolean;
   /**
    * Set when the feed was unreachable and these are its last real lots.
    * Accepted but no longer shown: the stale notice was removed from every
@@ -411,7 +408,6 @@ export function ObjectsExplorer({
   */
   const mapLabels = useMemo(
     () => ({
-      mock: t("mapMock"),
       details: t("mapDetails"),
       lot: t("mapLot"),
       zoomHint: t("mapZoomHint"),
@@ -437,40 +433,6 @@ export function ObjectsExplorer({
 
   return (
     <div>
-      {/*
-        Mock notice. Required whenever generated records are on screen — a
-        citizen must never take a sample lot for a real state asset.
-      */}
-
-      {hasMock ? (
-        <p className="border-outline text-muted-foreground mb-5 flex items-start gap-2.5 rounded-lg border border-dashed p-3 text-xs">
-          <TriangleAlert
-            aria-hidden="true"
-            className="text-accent-foreground mt-0.5 size-4 shrink-0"
-          />
-          {/*
-            Rich text, not three concatenated fragments: the emphasis and the
-            e-auksion.uz link both sit mid-sentence, and every language puts
-            them somewhere different. A translator moves the tags.
-          */}
-          <span>
-            {t.rich("mockNotice", {
-              b: (chunks) => <strong>{chunks}</strong>,
-              link: (chunks) => (
-                <a
-                  href="https://e-auksion.uz"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-accent-foreground underline"
-                >
-                  {chunks}
-                </a>
-              ),
-            })}
-          </span>
-        </p>
-      ) : null}
-
       {/*
         Controlled from the URL, not `defaultValue`.
 
