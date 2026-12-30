@@ -17,6 +17,8 @@ import {
   getListings as getLiveListings,
   getSoldCount,
 } from "@/lib/data/listings";
+import { within } from "@/lib/data/deadline";
+import { getLeasedObjectCount } from "@/lib/data/lease-contracts";
 import { getRentContracts } from "@/lib/data/rent-contracts";
 import { getPrivatizationListings } from "@/lib/data/privatization";
 import {
@@ -25,7 +27,9 @@ import {
   saveIfChanged,
   snapshotKeys,
 } from "@/lib/data/snapshot";
-import { formatFixed, TASHKENT_OFFSET_MS } from "@/lib/format";
+import { yearParam } from "@/lib/data/years";
+import { formatFixed, tashkentYear } from "@/lib/format";
+import { YEAR_KEY } from "@/lib/listings-view";
 import type {
   DocItem,
   FaqItem,
@@ -95,16 +99,17 @@ export async function getSteps(locale?: string): Promise<Step[]> {
 }
 
 /*
-  All five hero cards are LIVE, and each narrows to whatever the search panel
+  All six hero cards are LIVE, and each narrows to whatever the search panel
   has selected — republic, region, or district.
 
     1. open lots                    listings feed
     2. signed contracts             rent-contracts register
     3. leased area (mln m²)         rent-contracts register
-    4. lots sold this year          listings feed, `sold_price > 0`
-    5. privatization lots on offer  the monitoring dashboard
+    4. objects under those contracts  the register's contract list
+    5. lots sold in the year        listings feed, `sold_price > 0`
+    6. privatization lots on offer  the monitoring dashboard
 
-  EVERY ONE OF THEM DEGRADES SEPARATELY, and that is deliberate: four
+  EVERY ONE OF THEM DEGRADES SEPARATELY, and that is deliberate: five
   different upstream calls back this row and one being unreachable must not
   blank the others. Each card walks the same chain — see `latestFigure`:
 
@@ -121,21 +126,15 @@ export async function getSteps(locale?: string): Promise<Step[]> {
 
   The register cannot resolve every district: it identifies them by a code the
   listings feed does not carry, so the two are matched by name (see
-  rent-contracts.ts). When that fails, cards 2 and 3 widen to the region and
+  rent-contracts.ts). When that fails, cards 2 to 4 widen to the region and
   say so instead of printing a regional total under a district's name.
 */
 
-/** The year the live cards count. Tashkent's, not the server's. */
-function currentYear(): number {
-  return new Date(Date.now() + TASHKENT_OFFSET_MS).getUTCFullYear();
-}
-
 /*
-  A `fill()` helper used to live here, substituting `{year}` and `{unit}` into
-  stat labels. Both placeholders are gone: the year moved out of the labels
-  entirely (it is printed once beside the heading) and the unit became a field
-  on `Stat`. No label carries a placeholder any more, so the substitution step
-  went with them.
+  One label carries a placeholder, `{year}` (see content/homepage.ts), and
+  `getHeroStats` fills it AFTER translation, because the translations are
+  looked up by the Uzbek string as it is written there. The unit is a field on
+  `Stat`, not part of any label.
 */
 
 /**
@@ -161,14 +160,6 @@ export function formatLeasedArea(m2: number): { value: string; unit: string } {
 
 export interface HeroStatsResult {
   stats: Stat[];
-  /**
-   * The year all four cards count.
-   *
-   * Returned rather than left in each label: every card covers the same
-   * period, so the hero prints it ONCE beside the section heading. It is
-   * Tashkent's year, not the server's — see `currentYear`.
-   */
-  year: number;
   /** True when contracts/area are the REGION's because the district is
       absent from the register. The hero prints a line saying so. */
   contractsWidened: boolean;
@@ -209,23 +200,9 @@ const isRegisterFigure = (d: unknown): d is RegisterFigure =>
  * the time to first byte: a cold register call for the republic is ~2.8s, the
  * sold year is fourteen requests with a 20-second timeout each, and a hung
  * service would hold the whole page for that long. Past the deadline the card
- * takes its last figure, dated — and the abandoned request runs on and fills
- * the cache, so the next reader gets the live one.
+ * takes its last figure, dated.
  */
 const HERO_DEADLINE_MS = 6_000;
-
-async function within<T>(work: Promise<T>, ms: number): Promise<T | undefined> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<undefined>((resolve) => {
-    timer = setTimeout(() => resolve(undefined), ms);
-  });
-  try {
-    // A source that throws is a source that did not answer: same branch.
-    return await Promise.race([work.catch(() => undefined), deadline]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 /**
  * The figure a card should show: live when it is, else the more recent of
@@ -260,34 +237,67 @@ function latestFigure<T>(
   return { data: stored.data, asOf: stored.fetchedAt };
 }
 
+/**
+ * `year` narrows contracts, area and leased lots. The two "on offer now"
+ * cards (open lots, privatization) have no past to show: they are today's
+ * whichever year is chosen, and the hero says so when that is not this one.
+ */
 export async function getHeroStats(
+  year: number,
   regionSlug?: string,
   districtName?: string,
   locale?: string,
 ): Promise<HeroStatsResult> {
-  return localizeContent(await heroStatsFor(regionSlug, districtName), locale);
+  const result = localizeContent(
+    await heroStatsFor(year, regionSlug, districtName),
+    locale,
+  );
+  return {
+    ...result,
+    stats: result.stats.map((s) => ({
+      ...s,
+      label: s.label.replace("{year}", String(year)),
+    })),
+  };
 }
 
 async function heroStatsFor(
+  year: number,
   regionSlug?: string,
   districtName?: string,
 ): Promise<HeroStatsResult> {
-  const [objectsStat, contractsStat, areaStat, soldStat, saleStat] = heroStats;
-  const year = currentYear();
+  const [objectsStat, contractsStat, areaStat, leasedStat, soldStat, saleStat] =
+    heroStats;
   /*
     The place the row describes, and the year: the year-to-date figures
     restart on 1 January, and December's must not stand in for January's.
+    The cards that count what is open now are filed under the calendar year,
+    so looking at 2026 in 2027 does not overwrite 2026's last row.
   */
   const district = regionSlug ? districtName : undefined;
-  const scope = `${year}:${regionSlug ?? "all"}:${district ?? ""}`;
+  const place = `${regionSlug ?? "all"}:${district ?? ""}`;
+  const scope = `${year}:${place}`;
+  const nowScope = `${tashkentYear()}:${place}`;
 
-  const [lease, sold, register, sales] = await Promise.all([
+  /*
+    The object count needs the register's own name for a district, and takes
+    the whole region when the register had none, as the two cards before it do.
+  */
+  const registerCall = getRentContracts(year, regionSlug, districtName);
+  const leasedCall = district
+    ? registerCall.then((r) =>
+        r ? getLeasedObjectCount(year, regionSlug, r.districtName) : null,
+      )
+    : getLeasedObjectCount(year, regionSlug);
+
+  const [lease, sold, register, leased, sales] = await Promise.all([
     within(
       getLiveListings({ region: regionSlug, district: districtName }),
       HERO_DEADLINE_MS,
     ),
     within(getSoldCount(year, regionSlug, districtName), HERO_DEADLINE_MS),
-    within(getRentContracts(year, regionSlug, districtName), HERO_DEADLINE_MS),
+    within(registerCall, HERO_DEADLINE_MS),
+    within(leasedCall, HERO_DEADLINE_MS),
     within(
       getPrivatizationListings({ region: regionSlug, district: districtName }),
       HERO_DEADLINE_MS,
@@ -302,7 +312,7 @@ async function heroStatsFor(
   */
   const objects = latestFigure(
     "objects",
-    scope,
+    nowScope,
     lease && lease.source !== "mock" && !lease.incomplete
       ? {
           data: lease.listings.length,
@@ -326,6 +336,12 @@ async function heroStatsFor(
       : null,
     isRegisterFigure,
   );
+  const leasedFigure = latestFigure(
+    "leased",
+    scope,
+    leased ? { data: leased.count, asOf: leased.asOf } : null,
+    isCount,
+  );
   const soldFigure = latestFigure(
     "sold",
     scope,
@@ -341,7 +357,7 @@ async function heroStatsFor(
       ? null
       : latestFigure(
           "sale",
-          scope,
+          nowScope,
           sales && !sales.unavailable
             ? { data: sales.listings.length, asOf: sales.asOf }
             : null,
@@ -355,8 +371,12 @@ async function heroStatsFor(
       open lots          -> /ijaraga-obyektlar   (region + district)
       signed contracts   -> /ijara-shartnomalari (region only)
       leased area        -> /ijara-shartnomalari (region only)
-      leased this year   -> /sotilgan-obyektlar  (region + district)
+      leased objects     -> /ijara-shartnomalari (region only)
+      leased at auction  -> /sotilgan-obyektlar  (region + district)
       privatization      -> /xususiylashtirish   (region + district)
+
+    The four year-to-date cards carry the year too, or a card reading 32 392
+    for 2026 would open a page counting 2027.
 
     The listings pages take the district as the hero has it — they read the
     same feed and its Latin names. The register page takes the region only:
@@ -364,8 +384,10 @@ async function heroStatsFor(
     spell a place alike, and a carried `tuman` that did not match would open
     an empty page under a figure that says otherwise.
   */
-  const scoped = (path: string, withDistrict: boolean) => {
+  const scoped = (path: string, withDistrict: boolean, withYear = false) => {
     const params = new URLSearchParams();
+    const yil = withYear ? yearParam(year) : undefined;
+    if (yil) params.set(YEAR_KEY, yil);
     if (regionSlug) params.set("hudud", regionSlug);
     if (regionSlug && districtName && withDistrict) {
       params.set("tuman", districtName);
@@ -388,22 +410,29 @@ async function heroStatsFor(
       {
         ...contractsStat,
         value: formatNumber(contracts.data.contracts),
-        href: scoped("/ijara-shartnomalari", false),
+        href: scoped("/ijara-shartnomalari", false, true),
       },
       {
         ...areaStat,
         // The unit rides alongside the figure rather than inside the label.
         value: area.value,
         unit: area.unit,
-        href: scoped("/ijara-shartnomalari", false),
+        href: scoped("/ijara-shartnomalari", false, true),
       },
     );
+  }
+  if (leasedFigure) {
+    stats.push({
+      ...leasedStat,
+      value: formatNumber(leasedFigure.data),
+      href: scoped("/ijara-shartnomalari", false, true),
+    });
   }
   if (soldFigure) {
     stats.push({
       ...soldStat,
       value: formatNumber(soldFigure.data),
-      href: scoped("/sotilgan-obyektlar", true),
+      href: scoped("/sotilgan-obyektlar", true, true),
     });
   }
   // Last in the row, after every lease figure (operator, 09.10.2026).
@@ -417,18 +446,17 @@ async function heroStatsFor(
 
   /*
     ONE DATE FOR THE ROW, and it is the oldest of whichever cards fell back.
-    Four sources feed these cards and they fail independently, so a row can
+    Five sources feed these cards and they fail independently, so a row can
     be part live and part stored. Dating it by the freshest part would put a
     current timestamp over a figure that is a day old; the oldest is the only
     claim every card on screen actually supports.
   */
-  const asOf = [objects, contracts, soldFigure, sale].reduce<
+  const asOf = [objects, contracts, leasedFigure, soldFigure, sale].reduce<
     string | undefined
   >((oldest, figure) => olderOf(oldest, figure?.asOf), undefined);
 
   return {
     stats,
-    year,
     contractsWidened: contracts?.data.widened ?? false,
     asOf,
   };

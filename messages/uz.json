@@ -129,8 +129,12 @@
     "currentAuctions": "Joriy savdolar",
     "leaseContracts": "Ijara shartnomalari"
   },
+  "years": {
+    "label": "{year}-yil",
+    "choose": "Yilni tanlang"
+  },
   "hero": {
-    "statScope": "<strong>{district}</strong> boʻyicha shartnomalar va maydon maʼlumoti registrda yoʻq — <strong>{region}</strong> boʻyicha koʻrsatilmoqda.",
+    "statScope": "<strong>{district}</strong> boʻyicha shartnomalar, maydon va shartnoma tuzilgan obyektlar maʼlumoti registrda yoʻq — <strong>{region}</strong> boʻyicha koʻrsatilmoqda.",
     "eyebrow": "Raqamli O'zbekiston — 2030",
     "titleLead": "Davlat mulkini ijaraga olish —",
     "rotator": {
@@ -139,7 +143,7 @@
       "third": "onlayn"
     },
     "statsTitle": "Davlat mulki obyektlari maʼlumotlari",
-    "yearLabel": "{year}-yil"
+    "yearScope": "Tuzilgan shartnomalar, ijaraga berilgan maydon va ijaraga berilgan obyektlar — {year}-yil boʻyicha. Taklif etilayotgan obyektlar soni — bugungi holat."
   },
   "search": {
     "saleBands": {
@@ -370,13 +374,13 @@
     "prev": "Oldingi",
     "next": "Keyingi",
     "pageTitle": "Ijaraga berilgan obyektlar",
-    "pageLede": "Joriy yil savdolarida ijaraga berilgan obyektlar — boshlangʻich va yakuniy narxi bilan",
+    "pageLede": "{year}-yil savdolarida ijaraga berilgan obyektlar — boshlangʻich va yakuniy narxi bilan",
     "pageEmpty": "Tanlangan shartlar boʻyicha ijaraga berilgan obyekt topilmadi.",
     "pagination": "Sahifalar",
     "filterLabel": "Ijaraga berilgan obyektlarni saralash",
     "dateFrom": "Sanadan",
     "dateTo": "Sanagacha",
-    "metaDescription": "Joriy yilda savdolarda ijaraga berilgan davlat mulki obyektlari — boshlangʻich va yakuniy narx bilan."
+    "metaDescription": "Savdolarda ijaraga berilgan davlat mulki obyektlari — boshlangʻich va yakuniy narx bilan."
   },
   "stats": {
     "title": "Statistika",
@@ -438,7 +442,8 @@
     "avgPrice": "Oʻrtacha lot narxi",
     "avgRise": "Oʻrtacha oshish",
     "avgRiseNote": "Yakuniy narxning boshlangʻich narxga nisbati boʻyicha oʻrtacha qiymat.",
-    "metaDescription": "Davlat mulki obyektlarini ijaraga berish boʻyicha savdo statistikasi — hududlar, oylar, narx dinamikasi."
+    "metaDescription": "Davlat mulki obyektlarini ijaraga berish boʻyicha savdo statistikasi — hududlar, oylar, narx dinamikasi.",
+    "noSales": "{year}-yilda {scope} boʻyicha hozircha ijaraga berilgan obyekt yoʻq."
   },
   "contact": {
     "social": "Ijtimoiy tarmoqlar",
@@ -567,7 +572,7 @@
   },
   "leaseContracts": {
     "pageTitle": "Ijara shartnomalari",
-    "metaDescription": "Joriy yilda tuzilgan davlat mulki ijara shartnomalari — obyektlar, shartnomalar soni, ijaraga berilgan maydon va manzil.",
+    "metaDescription": "Tuzilgan davlat mulki ijara shartnomalari — obyektlar, shartnomalar soni, ijaraga berilgan maydon va manzil.",
     "pageLede": "{year}-yilda tuzilgan ijara shartnomalari obyektlar boʻyicha: har bir obyektning shartnomalari soni va ijaraga berilgan maydoni.",
     "statContracts": "Shartnomalar",
     "statObjects": "Obyektlar",

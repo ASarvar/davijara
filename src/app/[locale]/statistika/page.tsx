@@ -4,7 +4,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Breadcrumbs } from "@/components/common/breadcrumbs";
 import type { Locale } from "@/i18n/routing";
 import { getRegions } from "@/lib/data/catalog";
-import { getStatistics, STATS_YEAR } from "@/lib/data/statistics";
+import { getStatistics } from "@/lib/data/statistics";
+import { resolveYear, yearParam } from "@/lib/data/years";
 import {
   formatArea,
   formatNumber,
@@ -22,7 +23,9 @@ import { ScopeSelect } from "@/components/charts/scope-select";
 import { LotImage } from "@/components/common/lot-image";
 import { StatList } from "@/components/common/stat-list";
 import { SurfaceCard } from "@/components/common/surface-card";
+import { YearSwitch } from "@/components/common/year-switch";
 import { Section, SectionHeader } from "@/components/layout/section";
+import { YEAR_KEY } from "@/lib/listings-view";
 import { localeAlternates } from "@/lib/seo";
 
 export async function generateMetadata({
@@ -56,7 +59,7 @@ const share = (value: number, total: number) =>
 /**
  * /statistika — what the year's auctions actually did.
  *
- * SCOPED BY `?hudud=`, and by nothing else. The catalogue's filters ask "what
+ * SCOPED BY `?hudud=` and the year (`?yil=`), and by nothing else. The catalogue's filters ask "what
  * could I rent"; this page asks "what happened", and the only cut that changes
  * the answer without also destroying the sample is the region. A district
  * holds a few dozen sales in a year — every average on this page would be
@@ -89,7 +92,8 @@ export default async function StatisticsPage({
   // Resolved against the table, so `?hudud=nonsense` shows the republic
   // rather than an empty page.
   const region = regions.find((r) => r.slug === raw);
-  const stats = await getStatistics(region?.slug, locale);
+  const { year, years } = await resolveYear(sp, ["sold"]);
+  const stats = await getStatistics(year, region?.slug, locale);
 
   if (!stats) {
     return (
@@ -101,6 +105,68 @@ export default async function StatisticsPage({
   }
 
   const scopeName = region ? region.name : t("republic");
+
+  const yearHref = (y: number) => {
+    const params = new URLSearchParams();
+    const yil = yearParam(y);
+    if (yil) params.set(YEAR_KEY, yil);
+    if (region) params.set("hudud", region.slug);
+    const qs = params.toString();
+    return qs ? `/statistika?${qs}` : "/statistika";
+  };
+  const heading = (
+    <>
+      <Breadcrumbs items={[{ label: t("title") }]} />
+
+      <h1
+        data-enter
+        className="font-heading max-w-3xl text-xl font-semibold text-balance sm:text-2xl lg:text-3xl"
+      >
+        {t("title")}
+      </h1>
+      <p
+        data-enter
+        style={{ "--enter-delay": 1 } as React.CSSProperties}
+        className="text-muted-foreground mt-4 max-w-2xl text-sm text-pretty"
+      >
+        {t("lede", { year, scope: scopeName })}
+      </p>
+
+      {/*
+          One select rather than fifteen chips. Two wrapped rows of
+          regions pushed the four headline figures off the first screen,
+          on a page whose first job is to state them. The control still
+          navigates to a real URL — see ScopeSelect.
+        */}
+      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+        <ScopeSelect
+          value={region?.slug}
+          yil={yearParam(year)}
+          regions={regions.map((r) => ({ slug: r.slug, name: r.name }))}
+          labels={{ republic: t("republic"), label: t("scopeLabel") }}
+        />
+        {years.length > 1 ? (
+          <YearSwitch year={year} years={years} hrefFor={yearHref} />
+        ) : null}
+      </div>
+    </>
+  );
+
+  /*
+    A region with no sitting yet this year, usually in January. Said in words:
+    a page of zeros and empty charts reads as a fault.
+  */
+  if (stats.sold === 0) {
+    return (
+      <Section tone="deep">
+        {heading}
+        <p className="border-hairline text-muted-foreground mt-10 rounded-lg border border-dashed px-6 py-12 text-center text-sm">
+          {t("noSales", { year, scope: scopeName })}
+        </p>
+      </Section>
+    );
+  }
+
   const published = stats.sold + stats.pending + stats.unsold;
   /* Regions with enough measured lots to carry a rate — see the 20-lot floor
      in statistics.ts — ordered by the rate itself. */
@@ -170,35 +236,7 @@ export default async function StatisticsPage({
   return (
     <>
       <Section tone="deep" className="pb-5">
-        <Breadcrumbs items={[{ label: t("title") }]} />
-
-        <h1
-          data-enter
-          className="font-heading max-w-3xl text-xl font-semibold text-balance sm:text-2xl lg:text-3xl"
-        >
-          {t("title")}
-        </h1>
-        <p
-          data-enter
-          style={{ "--enter-delay": 1 } as React.CSSProperties}
-          className="text-muted-foreground mt-4 max-w-2xl text-sm text-pretty"
-        >
-          {t("lede", { year: STATS_YEAR, scope: scopeName })}
-        </p>
-
-        {/*
-          One select rather than fifteen chips. Two wrapped rows of
-          regions pushed the four headline figures off the first screen,
-          on a page whose first job is to state them. The control still
-          navigates to a real URL — see ScopeSelect.
-        */}
-        <div className="mt-8">
-          <ScopeSelect
-            value={region?.slug}
-            regions={regions.map((r) => ({ slug: r.slug, name: r.name }))}
-            labels={{ republic: t("republic"), label: t("scopeLabel") }}
-          />
-        </div>
+        {heading}
 
         {/*
           THE SAME COMPONENT THE HOMEPAGE HERO USES, not a second set of

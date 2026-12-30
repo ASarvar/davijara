@@ -130,8 +130,12 @@
     "currentAuctions": "Current Auctions",
     "leaseContracts": "Rental Agreements"
   },
+  "years": {
+    "label": "{year}",
+    "choose": "Choose a year"
+  },
   "hero": {
-    "statScope": "No rental agreement or area data is available for <strong>{district}</strong> in the register. Data for <strong>{region}</strong> is shown instead.",
+    "statScope": "No data on rental agreements, area or the properties under agreement is available for <strong>{district}</strong> in the register. Data for <strong>{region}</strong> is shown instead.",
     "eyebrow": "Digital Uzbekistan – 2030",
     "titleLead": "State-Owned Property Rental –",
     "rotator": {
@@ -140,7 +144,7 @@
       "third": "online"
     },
     "statsTitle": "State-Owned Property Data",
-    "yearLabel": "{year}"
+    "yearScope": "Rental agreements, rented area and rented-out properties are for {year}. The number of properties on offer is as of today."
   },
   "search": {
     "saleBands": {
@@ -371,13 +375,13 @@
     "prev": "Previous",
     "next": "Next",
     "pageTitle": "Properties Rented Out",
-    "pageLede": "Properties rented out at auction this year, with starting and final prices",
+    "pageLede": "Properties rented out at auction in {year}, with starting and final prices",
     "pageEmpty": "No rented properties match the selected filters.",
     "pagination": "Pages",
     "filterLabel": "Filter Rented Properties",
     "dateFrom": "From Date",
     "dateTo": "To Date",
-    "metaDescription": "State-Owned Properties Rented Out Through Auctions in the Current Year – Initial and Final Prices"
+    "metaDescription": "State-Owned Properties Rented Out Through Auctions – Initial and Final Prices"
   },
   "stats": {
     "title": "Statistics",
@@ -439,7 +443,8 @@
     "avgPrice": "Average Lot Price",
     "avgRise": "Average Price Increase",
     "avgRiseNote": "The average ratio of the final price to the starting price.",
-    "metaDescription": "Auction statistics for renting state-owned properties — by region, month and price trends."
+    "metaDescription": "Auction statistics for renting state-owned properties — by region, month and price trends.",
+    "noSales": "No properties have been rented out in {year} yet — {scope}."
   },
   "contact": {
     "social": "Social media",
@@ -568,7 +573,7 @@
   },
   "leaseContracts": {
     "pageTitle": "Rental Agreements",
-    "metaDescription": "Rental agreements for state-owned properties concluded this year — properties, number of agreements, rented area and addresses.",
+    "metaDescription": "Rental agreements for state-owned properties — properties, number of agreements, rented area and addresses.",
     "pageLede": "Rental agreements concluded in {year}, by property: number of agreements and area rented out for each property.",
     "statContracts": "Rental Agreements",
     "statObjects": "Properties",

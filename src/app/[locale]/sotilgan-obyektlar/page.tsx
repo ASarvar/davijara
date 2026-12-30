@@ -12,8 +12,11 @@ import {
   SOLD_FROM_KEY,
   SOLD_TO_KEY,
 } from "@/lib/data/listings";
+import { resolveYear, yearParam } from "@/lib/data/years";
 import { formatNumber } from "@/lib/format";
+import { YEAR_KEY } from "@/lib/listings-view";
 import { SoldLotCard } from "@/components/common/sold-lot-card";
+import { YearSwitch } from "@/components/common/year-switch";
 import { Section } from "@/components/layout/section";
 import { SoldFilter } from "@/components/sections/sold-filter";
 import { localeAlternates } from "@/lib/seo";
@@ -74,7 +77,14 @@ export default async function SoldObjectsPage({
     getTranslations("objects"),
   ]);
 
-  const query = parseSoldQuery(sp);
+  const filters = parseSoldQuery(sp);
+  // A saved link with dates but no year still opens the year of its dates.
+  const { year, years } = await resolveYear(
+    sp,
+    ["sold"],
+    Number((filters.from ?? filters.to)?.slice(0, 4)),
+  );
+  const query = { ...filters, year };
   const [lots, regions] = await Promise.all([
     getSoldLots(query),
     getRegions(locale),
@@ -90,9 +100,22 @@ export default async function SoldObjectsPage({
   const current = Math.min(page, pageCount);
   const shown = lots.slice((current - 1) * PER_PAGE, current * PER_PAGE);
 
+  /** The other year's list: same place, but its own dates and first page. */
+  const yearHref = (y: number) => {
+    const params = new URLSearchParams();
+    const yil = yearParam(y);
+    if (yil) params.set(YEAR_KEY, yil);
+    if (query.region) params.set("hudud", query.region);
+    if (query.district) params.set("tuman", query.district);
+    const qs = params.toString();
+    return qs ? `/sotilgan-obyektlar?${qs}` : "/sotilgan-obyektlar";
+  };
+
   /** A page link that keeps every active filter. */
   const pageHref = (n: number) => {
     const params = new URLSearchParams();
+    const yil = yearParam(year);
+    if (yil) params.set(YEAR_KEY, yil);
     if (query.region) params.set("hudud", query.region);
     if (query.district) params.set("tuman", query.district);
     if (query.from) params.set(SOLD_FROM_KEY, query.from);
@@ -130,11 +153,19 @@ export default async function SoldObjectsPage({
             changes it — it read as a statement about the year even when a
             filter had narrowed it (operator, 19.10.2026).
           */}
-          {t("pageLede")}
+          {t("pageLede", { year })}
         </p>
+        {years.length > 1 ? (
+          <YearSwitch
+            year={year}
+            years={years}
+            hrefFor={yearHref}
+            className="mt-6"
+          />
+        ) : null}
       </Section>
 
-      <SoldFilter values={sp} />
+      <SoldFilter query={query} yil={yearParam(year)} />
 
       <Section tone="deep">
         {shown.length > 0 ? (

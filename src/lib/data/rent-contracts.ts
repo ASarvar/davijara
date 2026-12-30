@@ -3,6 +3,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 
 import { regions } from "@/content/regions";
+import { tashkentYear } from "@/lib/format";
 import {
   implausibleDrop,
   readSnapshot,
@@ -68,6 +69,12 @@ export interface RentContractTotals {
    * letting a regional total sit under a district's name.
    */
   widened: boolean;
+  /**
+   * The register's own (Cyrillic) name for the district these figures are for.
+   * Its contract LIST spells districts identically, so this is what lets the
+   * hero count objects for the same place without matching names twice.
+   */
+  districtName?: string;
   /**
    * Set when the register was unreachable and these are its last real answer.
    * ISO 8601. The hero prints it — an undated stale figure would claim
@@ -245,6 +252,32 @@ function num(value: string | undefined): number {
 }
 
 /**
+ * True when the register ANSWERED and has nothing for this year yet, as
+ * opposed to failing. Only then may a page print 0 (operator, 30.12.2026: a
+ * new year shows zeros until its first record).
+ *
+ * Measured 30.12.2026 for 2027: HTTP 200 with `{"success":false,"data":[]}`
+ * here, and the same plus "Noto'g'ri yoki kiritilmagan yil!" from the list.
+ * Any other message is a fault. So is this answer once the year has held
+ * records (`hadRecords`), or for a year that is over: a zero there would be
+ * false.
+ */
+export function isUnopenedYear(
+  json: { success?: boolean; message?: string; data?: unknown },
+  year: number,
+  hadRecords: boolean,
+): boolean {
+  return (
+    json.success === false &&
+    Array.isArray(json.data) &&
+    json.data.length === 0 &&
+    (!json.message || /\byil\b/i.test(json.message)) &&
+    year >= tashkentYear() &&
+    !hadRecords
+  );
+}
+
+/**
  * One region's register entry, or the republic's when `apiId` is 0.
  *
  * Cached for an hour. The register moves by roughly a hundred contracts a day
@@ -275,6 +308,23 @@ const fetchRegister = unstable_cache(
     if (!res.ok) throw new Error(`Rent-contracts API responded ${res.status}`);
 
     const json = (await res.json()) as ApiResponse;
+    const stored = readSnapshot<ApiResponse>(
+      snapshotKeys.register(apiId, year),
+    );
+    if (
+      isUnopenedYear(
+        json,
+        year,
+        num(stored?.data?.summary?.contracts_count) > 0,
+      )
+    ) {
+      // Not saved: a snapshot is a record the register gave, and it gave none.
+      return {
+        success: true,
+        summary: { contracts_count: "0", total_rental_area: "0" },
+        data: [],
+      };
+    }
     if (!json.success) {
       throw new Error(json.message ?? `Region ${apiId} returned success:false`);
     }
@@ -366,6 +416,7 @@ export async function getRentContracts(
         contracts: num(row.contracts_count),
         areaM2: num(row.rental_area),
         widened: false,
+        districtName: row.name,
         asOf,
       };
     }
@@ -373,7 +424,8 @@ export async function getRentContracts(
     return {
       contracts: num(json.summary.contracts_count),
       areaM2: num(json.summary.total_rental_area),
-      widened: true,
+      // Zero is zero in every district; there is nothing to widen.
+      widened: num(json.summary.contracts_count) > 0,
       asOf,
     };
   }

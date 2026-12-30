@@ -2,17 +2,19 @@ import "server-only";
 
 import { regions } from "@/content/regions";
 import { toOldAlphabet } from "@/lib/alphabet";
-import { tashkentToday } from "@/lib/format";
+import { tashkentYear } from "@/lib/format";
 import {
   getCadastreInfo,
   warmCadastre,
   type WarmResult,
 } from "@/lib/data/cadastre";
+import { isUnopenedYear } from "@/lib/data/rent-contracts";
 import { olderOf, readSnapshot, saveSnapshot } from "@/lib/data/snapshot";
 import type { LeaseContract, LeasedObject } from "@/types/content";
 
 /*
-  Every signed lease contract, one row per contract, for /ijara-shartnomalari.
+  A year's signed lease contracts, one row per contract, for
+  /ijara-shartnomalari.
 
   POST <RENT_CONTRACTS_LIST_URL>   HTTP Basic, same credentials as the listings
   service, body: { region: 1703, year: 2026 }
@@ -157,10 +159,6 @@ export function latinDistrict(cyrillic: string): string {
 
 /* ── Fetching ─────────────────────────────────────────────────────────── */
 
-function currentYear(): number {
-  return Number(tashkentToday().slice(0, 4));
-}
-
 function listUrl(): string | null {
   const explicit = process.env.RENT_CONTRACTS_LIST_URL;
   if (explicit) return explicit;
@@ -235,6 +233,9 @@ async function fetchRegion(
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
   const json = (await res.json()) as ApiResponse;
+  const stored = readSnapshot<LeaseContract[]>(snapshotKey(apiId, year));
+  // The year has not started in the register: no contracts, not a failure.
+  if (isUnopenedYear(json, year, (stored?.data?.length ?? 0) > 0)) return [];
   if (!json.success || !Array.isArray(json.data)) {
     throw new Error(json.message ?? "success:false");
   }
@@ -272,7 +273,11 @@ function loadRegion(apiId: number, year: number): Promise<RegionRows> {
 
   const promise = fetchRegion(apiId, year).then(
     (contracts) => {
-      saveSnapshot(snapshotKey(apiId, year), contracts);
+      // An empty year is not stored: the write interval would then keep the
+      // first real contracts out for hours.
+      if (contracts.length > 0) {
+        saveSnapshot(snapshotKey(apiId, year), contracts);
+      }
       return { contracts };
     },
     (error: unknown) => {
@@ -303,6 +308,8 @@ function loadRegion(apiId: number, year: number): Promise<RegionRows> {
 /* ── Query ────────────────────────────────────────────────────────────── */
 
 export interface LeaseQuery {
+  /** Calendar year; the current one when absent. See lib/data/years.ts. */
+  year?: number;
   /** Region slug, as in the rest of the site's `?hudud=`. */
   region?: string;
   /** Latin district name, as `latinDistrict` spells it. */
@@ -349,8 +356,7 @@ export interface LeaseResult {
   missingRegions: number;
 }
 
-async function loadScope(regionSlug?: string) {
-  const year = currentYear();
+async function loadScope(regionSlug?: string, year = tashkentYear()) {
   const scope = regionSlug
     ? regions.filter((r) => r.slug === regionSlug)
     : regions;
@@ -360,8 +366,15 @@ async function loadScope(regionSlug?: string) {
       rows: await loadRegion(r.apiId, year),
     })),
   );
-  return { year, loaded };
+  return { loaded };
 }
+
+/**
+ * What makes two contracts one object, within a region. Contracts with no
+ * cadastre number group per district, not into one national "unknown" object
+ * that would claim to be a single building.
+ */
+const objectKey = (c: LeaseContract) => c.cad || `|${c.district}`;
 
 /**
  * Leased objects for the query, grouped by cadastre number, most recently
@@ -371,7 +384,7 @@ async function loadScope(regionSlug?: string) {
 export async function getLeasedObjects(
   query: LeaseQuery,
 ): Promise<LeaseResult> {
-  const { loaded } = await loadScope(query.region);
+  const { loaded } = await loadScope(query.region, query.year);
   const needle = query.q ? digits(query.q) : "";
   /*
     Both numbers are digits. A search with none in it ("zzz") matches no
@@ -405,12 +418,8 @@ export async function getLeasedObjects(
       contracts += 1;
       areaM2 += c.areaM2;
 
-      /*
-        Keyed by region too: a malformed number can repeat across regions.
-        Contracts with no number group per district, not into one national
-        "unknown" object that would claim to be a single building.
-      */
-      const key = c.cad ? `${region}|${c.cad}` : `${region}||${c.district}`;
+      // Keyed by region too: a malformed number can repeat across regions.
+      const key = `${region}|${objectKey(c)}`;
       let obj = groups.get(key);
       if (!obj) {
         obj = {
@@ -442,6 +451,57 @@ export async function getLeasedObjects(
   objects.sort((a, b) => b.latestId - a.latestId);
 
   return { objects, contracts, areaM2, asOf, missingRegions };
+}
+
+/*
+  Counted once per loaded region, not per request: the homepage renders on
+  every visit and the republic is 32 000 rows. Keyed on the rows object, so a
+  refreshed region is counted afresh and the old count goes with the old rows.
+*/
+const objectCounts = new WeakMap<RegionRows, Map<string, number>>();
+
+function countObjects(rows: RegionRows): Map<string, number> {
+  const hit = objectCounts.get(rows);
+  if (hit) return hit;
+  const all = new Set<string>();
+  const perDistrict = new Map<string, Set<string>>();
+  for (const c of rows.contracts) {
+    const key = objectKey(c);
+    all.add(key);
+    const set = perDistrict.get(c.district) ?? new Set<string>();
+    perDistrict.set(c.district, set.add(key));
+  }
+  const counts = new Map([...perDistrict].map(([d, set]) => [d, set.size]));
+  counts.set("", all.size);
+  objectCounts.set(rows, counts);
+  return counts;
+}
+
+/**
+ * How many different objects the year's contracts are for: the length of
+ * `getLeasedObjects().objects` for the same place, which is the page the hero
+ * card opens.
+ *
+ * `district` is the REGISTER's name for it (RentContractTotals.districtName).
+ * Null when any region failed with nothing stored: a partial sum is not the
+ * country's.
+ */
+export async function getLeasedObjectCount(
+  year: number,
+  regionSlug?: string,
+  district?: string,
+): Promise<{ count: number; asOf?: string } | null> {
+  if (!listUrl()) return null;
+  const { loaded } = await loadScope(regionSlug, year);
+  const place = district ? latinDistrict(district) : "";
+  let count = 0;
+  let asOf: string | undefined;
+  for (const { rows } of loaded) {
+    if (rows.failed) return null;
+    count += countObjects(rows).get(place) ?? 0;
+    asOf = olderOf(asOf, rows.asOf);
+  }
+  return { count, asOf };
 }
 
 /** The same objects with the cadastre's name and address where it has one. */
@@ -488,10 +548,10 @@ export async function warmNames(budgetMs: number): Promise<WarmResult> {
  * built from the register itself so no district is offered that returns
  * nothing.
  */
-export async function getLeaseDistrictsByRegion(): Promise<
-  Record<string, string[]>
-> {
-  const { loaded } = await loadScope();
+export async function getLeaseDistrictsByRegion(
+  year?: number,
+): Promise<Record<string, string[]>> {
+  const { loaded } = await loadScope(undefined, year);
   const out: Record<string, string[]> = {};
   for (const { region, rows } of loaded) {
     const names = new Set(
@@ -500,8 +560,4 @@ export async function getLeaseDistrictsByRegion(): Promise<
     out[region] = [...names].sort((a, b) => a.localeCompare(b, "uz"));
   }
   return out;
-}
-
-export function leaseYear(): number {
-  return currentYear();
 }

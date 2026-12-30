@@ -9,7 +9,7 @@ import type { SoldLot } from "@/types/content";
 /*
   Aggregates for /statistika.
 
-  ── WHY 2026 AND ONLY 2026 ─────────────────────────────────────────────────
+  ── ONE YEAR AT A TIME, AND NONE BEFORE 2026 ───────────────────────────────
   The listings feed does reach back to 2023, and an earlier draft of this page
   charted four years. It should not, and the reason is in the data rather than
   in the scope:
@@ -24,7 +24,8 @@ import type { SoldLot } from "@/types/content";
 
   A four-year chart of those two facts would have been four years of one real
   series and three years of blanks presented as though they were comparable.
-  The month is the time axis instead.
+  The month is the time axis instead. Later years are chosen with `?yil=`;
+  years.ts holds 2026 as the first one on offer, for the reasons above.
 
   ── MEANS, EXCEPT FOR AREA ─────────────────────────────────────────────────
   Money and rise multiples are arithmetic MEANS, at the operator's request:
@@ -49,9 +50,6 @@ import type { SoldLot } from "@/types/content";
   mechanism: PER_M2_MAX_AREA drops everything over 100 m² before the rate is
   computed at all.
 */
-
-/** The only year with area data and with unsold lots. See above. */
-export const STATS_YEAR = 2026;
 
 /**
  * The largest lot, in m², that counts toward a so'm-per-m² rate.
@@ -258,6 +256,7 @@ function band(
  * homepage hero still reads it through .
  */
 export async function getStatistics(
+  year: number,
   regionSlug?: string,
   locale?: string,
 ): Promise<Statistics | null> {
@@ -279,7 +278,7 @@ export async function getStatistics(
     results: settled,
     asOf,
     missing,
-  } = await fetchSoldYearForRegions(scope, STATS_YEAR);
+  } = await fetchSoldYearForRegions(scope, year);
   /*
     REFUSE A PARTIAL YEAR. Every figure on /statistika is a sum or a mean over
     this set — a national total assembled from thirteen of fourteen regions is
@@ -288,8 +287,12 @@ export async function getStatistics(
   */
   if (missing.length > 0) return null;
 
+  /*
+    No sales is an ANSWER, not an outage: in January a region can have held no
+    auction yet while the republic has. The page reads `sold === 0` and says
+    so, instead of claiming the service is down.
+  */
   const sales = settled.flatMap((s) => s.sales);
-  if (sales.length === 0) return null;
 
   /*
     `pending` here is 1 454 while the homepage hero's "Ochiq obyektlar" reads
@@ -410,7 +413,7 @@ export async function getStatistics(
     .slice(0, 3);
 
   return {
-    year: STATS_YEAR,
+    year,
     region: regionSlug,
     asOf,
     sold: sales.length,

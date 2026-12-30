@@ -86,6 +86,13 @@ export const MARKET_KEY = "bolim";
  */
 export const PLACE_KEYS = ["hudud", "tuman"] as const;
 
+/**
+ * The year the year-to-date figures cover: `?yil=2026`. Not a filter on the
+ * catalogue, so not in FILTER_KEYS; which years exist, and which one a page
+ * opens on, is decided in lib/data/years.ts.
+ */
+export const YEAR_KEY = "yil";
+
 export type ListingsMarket = "ijara" | "xususiylashtirish";
 
 export function parseMarket(

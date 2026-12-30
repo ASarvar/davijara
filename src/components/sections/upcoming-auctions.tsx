@@ -11,7 +11,7 @@ import {
   getUpcomingAuctions,
 } from "@/lib/data/listings";
 import { getPrivatizationListings } from "@/lib/data/privatization";
-import { MARKET_KEY, parseMarket } from "@/lib/listings-view";
+import { MARKET_KEY, parseMarket, YEAR_KEY } from "@/lib/listings-view";
 import { cn } from "@/lib/utils";
 import { CardRotator } from "@/components/common/card-rotator";
 import { LotCard } from "@/components/common/lot-card";
@@ -117,6 +117,9 @@ export async function UpcomingAuctions({
     */
     const market = parseMarket(searchParams);
     if (market !== "ijara") params.set(MARKET_KEY, market);
+    // So does the hero's year, for the same reason.
+    const yil = searchParams[YEAR_KEY];
+    if (typeof yil === "string") params.set(YEAR_KEY, yil);
     if (value == null) params.delete(AUCTION_WINDOW_KEY);
     else params.set(AUCTION_WINDOW_KEY, value);
     const qs = params.toString();

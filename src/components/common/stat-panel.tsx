@@ -5,7 +5,7 @@ import { Icon } from "@/components/icon";
 import { Link } from "@/i18n/navigation";
 
 /**
- * The hero's four headline figures.
+ * The hero's headline figures.
  *
  * Icon and figure share the top line, centred; the label sits under them.
  *
@@ -44,14 +44,22 @@ export function StatPanel({
       className={cn(
         "grid grid-cols-2 gap-3 sm:gap-4",
         /*
-          As many columns as cards, up to five, on one row from `lg`: the
-          row is four or five cards depending on which sources answered
-          (catalog.ts drops a card rather than print a figure it does not
-          have), and a fixed four put a fifth card alone on a second row.
-          Below `lg`, an odd last card spans both columns instead of leaving
-          a hole beside it.
+          As many columns as cards, up to six, on one row: the count depends
+          on which sources answered (catalog.ts drops a card rather than print
+          a figure it does not have), and a fixed number put the last card
+          alone on a second row. Below `lg`, an odd last card spans both
+          columns instead of leaving a hole beside it.
+
+          Six fit one row only from `xl`; at `lg` a card would be 117px of
+          text, narrower than "Xususiylashtirishga". Three and three there,
+          and at every width once the reader has enlarged the text: at xlarge
+          that word and "32 393" both ran out of a one-sixth card.
         */
-        stats.length >= 5 ? "lg:grid-cols-5" : "lg:grid-cols-4",
+        stats.length >= 6
+          ? "lg:grid-cols-3 xl:grid-cols-6 xl:in-data-[text-size]:grid-cols-3!"
+          : stats.length === 5
+            ? "lg:grid-cols-5"
+            : "lg:grid-cols-4",
         "[&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1",
         className,
       )}
@@ -78,7 +86,9 @@ export function StatPanel({
           data-enter
           style={{ "--enter-delay": 3 + i } as React.CSSProperties}
           className={cn(
-            "group relative flex flex-col items-center justify-center rounded-xl border border-dashed px-3 py-3 text-center sm:px-4 sm:py-5",
+            // Top-aligned, so the figures share a line when labels wrap to
+            // different heights.
+            "group relative flex min-w-0 flex-col items-center rounded-xl border border-dashed px-3 py-3 text-center sm:px-4 sm:py-5",
             stat.href &&
               "has-[a:focus-visible]:ring-ring has-[a:focus-visible]:ring-2",
             /*

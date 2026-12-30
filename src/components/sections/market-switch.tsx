@@ -7,6 +7,7 @@ import {
   MARKET_KEY,
   PLACE_KEYS,
   VIEW_KEY,
+  YEAR_KEY,
   type ListingsMarket,
 } from "@/lib/listings-view";
 import { cn } from "@/lib/utils";
@@ -23,7 +24,8 @@ import { cn } from "@/lib/utils";
   a navigation — linkable, back-button correct, and the server sends only the
   set being shown. `scroll={false}` keeps the reader where they are.
 
-  WHAT A SWITCH CARRIES: the place (`hudud`, `tuman`) and the open tab. The
+  WHAT A SWITCH CARRIES: the place (`hudud`, `tuman`), the open tab and the
+  hero's year. The
   area, price and day bands do NOT cross over — a sale's "500 mln — 1,5 mlrd"
   read as a yearly rent finds nothing, and the lease's "0 — 10 m²" holds no
   sale lot. Each count below is for the set the reader would land on, so it is
@@ -52,7 +54,7 @@ export async function MarketSwitch({
     const params = new URLSearchParams();
     // Named constants, not hand-listed strings: hand-listing these is what
     // once dropped `tuman` from every pager link (see FILTER_KEYS).
-    for (const key of [...PLACE_KEYS, VIEW_KEY]) {
+    for (const key of [...PLACE_KEYS, VIEW_KEY, YEAR_KEY]) {
       const value = first(key);
       if (value) params.set(key, value);
     }

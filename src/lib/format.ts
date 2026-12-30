@@ -116,6 +116,11 @@ export function tashkentToday(): string {
   return new Date(Date.now() + TASHKENT_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+/** The calendar year in Tashkent. Server-side only, like `tashkentToday`. */
+export function tashkentYear(): number {
+  return Number(tashkentToday().slice(0, 4));
+}
+
 /** ISO instant -> "21.08.2026, 10:00" in Tashkent time. */
 export function formatDateTime(iso: string): string {
   const t = new Date(iso).getTime();

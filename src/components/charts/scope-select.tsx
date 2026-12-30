@@ -3,6 +3,7 @@
 import { MapPin } from "lucide-react";
 
 import { usePathname, useRouter } from "@/i18n/navigation";
+import { YEAR_KEY } from "@/lib/listings-view";
 import {
   Select,
   SelectContent,
@@ -37,11 +38,14 @@ const ALL = "all";
 
 export function ScopeSelect({
   value,
+  yil,
   regions,
   labels,
 }: {
   /** Current region slug, or undefined for the republic. */
   value?: string;
+  /** `?yil=` to keep across the navigation; see yearParam in years.ts. */
+  yil?: string;
   regions: { slug: string; name: string }[];
   labels: { republic: string; label: string };
 }) {
@@ -53,12 +57,15 @@ export function ScopeSelect({
       <span className="text-muted-foreground text-sm">{labels.label}</span>
       <Select
         value={value ?? ALL}
-        onValueChange={(next) =>
-          router.replace(
-            next === ALL ? pathname : `${pathname}?hudud=${next}`,
-            { scroll: false },
-          )
-        }
+        onValueChange={(next) => {
+          const params = new URLSearchParams();
+          if (yil) params.set(YEAR_KEY, yil);
+          if (next !== ALL) params.set("hudud", next);
+          const qs = params.toString();
+          router.replace(qs ? `${pathname}?${qs}` : pathname, {
+            scroll: false,
+          });
+        }}
       >
         <SelectTrigger
           aria-label={labels.label}

@@ -4,7 +4,7 @@ import { unstable_cache } from "next/cache";
 import { z } from "zod";
 
 import { toOldAlphabet } from "@/lib/alphabet";
-import { TASHKENT_OFFSET_MS, tashkentToday } from "@/lib/format";
+import { TASHKENT_OFFSET_MS, tashkentToday, tashkentYear } from "@/lib/format";
 import { regions } from "@/content/regions";
 import { translateText } from "@/lib/i18n/content";
 import { featuredListings } from "@/content/homepage";
@@ -1690,6 +1690,8 @@ export const SOLD_FROM_KEY = "dan";
 export const SOLD_TO_KEY = "gacha";
 
 export interface SoldQuery {
+  /** Calendar year; the current one when absent. See lib/data/years.ts. */
+  year?: number;
   region?: string;
   district?: string;
   /** Inclusive, "YYYY-MM-DD" in Tashkent time. */
@@ -1723,7 +1725,7 @@ export function parseSoldQuery(
 }
 
 /**
- * Every sale of the current year, newest auction first.
+ * Every sale of one year (the current one unless named), newest auction first.
  *
  * The list page's source. `getRecentlySold` below picks one day out of the
  * same data for the homepage strip — one upstream fetch serves both, and the
@@ -1736,7 +1738,7 @@ export function parseSoldQuery(
 export async function getSoldLots(query: SoldQuery = {}): Promise<SoldLot[]> {
   if (!process.env.LISTINGS_API_URL) return [];
 
-  const year = new Date(Date.now() + TASHKENT_OFFSET_MS).getUTCFullYear();
+  const year = query.year ?? tashkentYear();
   const wanted = query.region
     ? regions.filter((r) => r.slug === query.region)
     : regions;
@@ -1785,6 +1787,7 @@ export async function getSoldDays(
   query: SoldQuery = {},
 ): Promise<Array<{ date: string; count: number }>> {
   const lots = await getSoldLots({
+    year: query.year,
     region: query.region,
     district: query.district,
   });
@@ -1799,11 +1802,11 @@ export async function getSoldDays(
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** Districts that have produced a sale this year, keyed by region slug. */
-export async function getSoldDistrictsByRegion(): Promise<
-  Record<string, string[]>
-> {
-  const lots = await getSoldLots();
+/** Districts that produced a sale in the year, keyed by region slug. */
+export async function getSoldDistrictsByRegion(
+  year?: number,
+): Promise<Record<string, string[]>> {
+  const lots = await getSoldLots({ year });
   const byRegion = new Map<string, Set<string>>();
   for (const lot of lots) {
     if (!lot.district) continue;
@@ -1850,14 +1853,29 @@ export async function getRecentlySold(
 ): Promise<{ day: string; lots: SoldLot[] } | null> {
   if (!process.env.LISTINGS_API_URL) return null;
 
-  const year = new Date(Date.now() + TASHKENT_OFFSET_MS).getUTCFullYear();
-  const settled = await Promise.allSettled(
-    regions.map((r) => fetchSoldYear(r.apiId, year)),
-  );
+  const salesOf = async (year: number) => {
+    const settled = await Promise.allSettled(
+      regions.map((r) => fetchSoldYear(r.apiId, year)),
+    );
+    return {
+      sales: settled.flatMap((r) =>
+        r.status === "fulfilled" ? r.value.sales : [],
+      ),
+      complete: settled.every((r) => r.status === "fulfilled"),
+    };
+  };
 
-  const sales = settled.flatMap((r) =>
-    r.status === "fulfilled" ? r.value.sales : [],
-  );
+  /*
+    Until the new year's first sitting, the latest one is in December, and the
+    section prints its date. Only when EVERY region answered "none yet": an
+    outage in June must not present December's sales as the latest.
+  */
+  const year = tashkentYear();
+  const { sales: current, complete } = await salesOf(year);
+  const sales =
+    current.length === 0 && complete
+      ? (await salesOf(year - 1)).sales
+      : current;
   if (sales.length === 0) return null;
 
   /*

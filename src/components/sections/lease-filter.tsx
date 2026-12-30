@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { withBasePath } from "@/lib/base-path";
+import { YEAR_KEY } from "@/lib/listings-view";
 import { getRegionOptions } from "@/lib/data/catalog";
 import {
   getLeaseDistrictsByRegion,
@@ -27,14 +28,21 @@ import { RegionDistrictFields } from "./region-district-fields";
   The district list is built from the register itself, so no tuman is
   offered that returns nothing.
 */
-export async function LeaseFilter({ query }: { query: LeaseQuery }) {
+export async function LeaseFilter({
+  query,
+  yil,
+}: {
+  query: LeaseQuery;
+  /** `?yil=` to keep through a search; see yearParam in years.ts. */
+  yil?: string;
+}) {
   const t = await getTranslations("search");
   const tl = await getTranslations("leaseContracts");
   const locale = await getLocale();
 
   const [regions, districtsByRegion] = await Promise.all([
     getRegionOptions(locale),
-    getLeaseDistrictsByRegion(),
+    getLeaseDistrictsByRegion(query.year),
   ]);
 
   return (
@@ -54,6 +62,9 @@ export async function LeaseFilter({ query }: { query: LeaseQuery }) {
         role="search"
         className="grid gap-3 md:grid-cols-2 lg:grid-cols-[repeat(2,minmax(0,1fr))_minmax(0,1.2fr)_minmax(0,1fr)_auto]"
       >
+        {/* A GET form sends only its own fields; the year is not one of them. */}
+        {yil ? <input type="hidden" name={YEAR_KEY} value={yil} /> : null}
+
         <div className="min-w-0 md:col-span-2">
           <label
             htmlFor="q"
@@ -91,7 +102,9 @@ export async function LeaseFilter({ query }: { query: LeaseQuery }) {
           compact
           resetHref={
             query.q || query.region || query.district
-              ? withBasePath(`/${locale}/ijara-shartnomalari`)
+              ? withBasePath(
+                  `/${locale}/ijara-shartnomalari${yil ? `?${YEAR_KEY}=${yil}` : ""}`,
+                )
               : undefined
           }
           className="md:col-span-2 lg:col-span-1"

@@ -23,6 +23,7 @@ import {
   MARKET_KEY,
   parseSort,
   SORT_KEY,
+  YEAR_KEY,
   type ListingsMarket,
 } from "@/lib/listings-view";
 import { RegionDistrictFields } from "./region-district-fields";
@@ -223,6 +224,9 @@ export async function SearchWidget({
     if (isListingsView(current(VIEW_KEY)))
       keep.set(VIEW_KEY, current(VIEW_KEY));
     if (sale && !action) keep.set(MARKET_KEY, market);
+    // The hero's year; only the homepage has one.
+    if (!action && current(YEAR_KEY) !== ALL_VALUE)
+      keep.set(YEAR_KEY, current(YEAR_KEY));
     // The order is not a filter either.
     if (sort !== "sana") keep.set(SORT_KEY, sort);
     if (current(AUCTION_WINDOW_KEY) !== ALL_VALUE)
@@ -298,6 +302,10 @@ export async function SearchWidget({
           */}
         {sale && !action ? (
           <input type="hidden" name={MARKET_KEY} value={market} />
+        ) : null}
+        {/* And the hero's year, which only the homepage has. */}
+        {!action && current(YEAR_KEY) !== ALL_VALUE ? (
+          <input type="hidden" name={YEAR_KEY} value={current(YEAR_KEY)} />
         ) : null}
 
         {/*

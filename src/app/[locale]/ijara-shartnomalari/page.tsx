@@ -8,22 +8,24 @@ import {
 } from "@/components/common/leased-objects-table";
 import { Pager } from "@/components/common/pager";
 import { StatPanel } from "@/components/common/stat-panel";
+import { YearSwitch } from "@/components/common/year-switch";
 import { Section } from "@/components/layout/section";
 import { LeaseFilter } from "@/components/sections/lease-filter";
 import type { Locale } from "@/i18n/routing";
 import { formatLeasedArea, getRegions } from "@/lib/data/catalog";
 import {
   getLeasedObjects,
-  leaseYear,
   parseLeaseQuery,
   withNames,
 } from "@/lib/data/lease-contracts";
 import { parsePage } from "@/lib/data/listings";
+import { resolveYear, yearParam } from "@/lib/data/years";
 import { formatNumber } from "@/lib/format";
+import { YEAR_KEY } from "@/lib/listings-view";
 import { localeAlternates } from "@/lib/seo";
 
 /*
-  "Ijara shartnomalari" — every lease contract signed this year, by object.
+  "Ijara shartnomalari" — every lease contract signed in one year, by object.
 
   Reached from the hero's "Tuzilgan ijara shartnomalari" figure: that card is
   the register's total, and this page is the register itself, so the two
@@ -73,7 +75,8 @@ export default async function LeaseContractsPage({
   setRequestLocale(locale as Locale);
 
   const sp = await searchParams;
-  const query = parseLeaseQuery(sp);
+  const { year, years } = await resolveYear(sp, ["register"]);
+  const query = { ...parseLeaseQuery(sp), year };
 
   const [t, result, regions] = await Promise.all([
     getTranslations("leaseContracts"),
@@ -90,8 +93,11 @@ export default async function LeaseContractsPage({
     result.objects.slice((current - 1) * PER_PAGE, current * PER_PAGE),
   );
 
-  const pageHref = (n: number) => {
+  /** The same search in `y`; page 1 unless `n` says otherwise. */
+  const hrefFor = (y: number, n = 1) => {
     const params = new URLSearchParams();
+    const yil = yearParam(y);
+    if (yil) params.set(YEAR_KEY, yil);
     if (query.q) params.set("q", query.q);
     if (query.region) params.set("hudud", query.region);
     if (query.district) params.set("tuman", query.district);
@@ -148,15 +154,23 @@ export default async function LeaseContractsPage({
           style={{ "--enter-delay": 1 } as React.CSSProperties}
           className="text-muted-foreground mt-4 max-w-2xl text-sm text-pretty"
         >
-          {t("pageLede", { year: leaseYear() })}
+          {t("pageLede", { year })}
         </p>
+        {years.length > 1 ? (
+          <YearSwitch
+            year={year}
+            years={years}
+            hrefFor={(y) => hrefFor(y)}
+            className="mt-6"
+          />
+        ) : null}
 
         {nothingAtAll ? null : (
           <StatPanel stats={stats} className="mt-8 lg:grid-cols-3" />
         )}
       </Section>
 
-      <LeaseFilter query={query} />
+      <LeaseFilter query={query} yil={yearParam(year)} />
 
       <Section tone="deep">
         {result.missingRegions > 0 && !nothingAtAll ? (
@@ -185,7 +199,7 @@ export default async function LeaseContractsPage({
             <Pager
               current={current}
               pageCount={pageCount}
-              href={pageHref}
+              href={(n) => hrefFor(year, n)}
               label={t("pagination")}
             />
           </>

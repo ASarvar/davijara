@@ -10,10 +10,9 @@ import type { DocItem, Listing, Service, Stat, Step } from "@/types/content";
 */
 
 /*
-  THE YEAR IS NOT IN THESE LABELS ANY MORE. It is printed once, beside the
-  section heading, because every card counts the same year and repeating it
-  in each label said nothing the heading could not say once. `getHeroStats`
-  returns that year for the heading to use.
+  THE YEAR IS IN ONE LABEL ONLY, the auction card's, at the operator's request
+  (30.12.2026): `getHeroStats` fills its `{year}` in after translation. For the
+  rest it is said once, by the year dropdown beside the section heading.
 
   NO CARD CARRIES A FIGURE HERE. Every value is counted from a live service by
   `getHeroStats`, which falls back to the last figure it saw (dated on the
@@ -47,7 +46,14 @@ export const heroStats: Stat[] = [
   },
   {
     value: "",
+    // Different objects the year's contracts are for, by cadastre number.
     label: "Ijaraga berilgan obyektlar",
+    icon: "KeyRound",
+  },
+  {
+    value: "",
+    // Lots leased at AUCTION in the year: a part of the card before it.
+    label: "{year}-yilda ijaraga berilgan obyektlar",
     icon: "Handshake",
   },
   /*

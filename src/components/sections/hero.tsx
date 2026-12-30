@@ -1,9 +1,17 @@
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { getHeroStats, getRegions } from "@/lib/data/catalog";
-import { parseListingQuery } from "@/lib/data/listings";
+import {
+  AUCTION_WINDOW_KEY,
+  buildFilterQuery,
+  parseListingQuery,
+} from "@/lib/data/listings";
+import { resolveYear, yearParam } from "@/lib/data/years";
+import { tashkentYear } from "@/lib/format";
+import { MARKET_KEY, parseMarket, YEAR_KEY } from "@/lib/listings-view";
 import { StaleNotice } from "@/components/common/stale-notice";
 import { StatPanel } from "@/components/common/stat-panel";
+import { YearSwitch } from "@/components/common/year-switch";
 import { Container } from "@/components/layout/section";
 
 /**
@@ -40,13 +48,28 @@ export async function Hero({
   const locale = await getLocale();
   const t = await getTranslations("hero");
   const { region, district } = parseListingQuery(searchParams);
-  const [{ stats, year, contractsWidened, asOf }, regions] = await Promise.all([
-    getHeroStats(region, district, locale),
+  // Both, because one year stands over the contracts AND the leased lots.
+  const { year, years } = await resolveYear(searchParams, ["register", "sold"]);
+  const [{ stats, contractsWidened, asOf }, regions] = await Promise.all([
+    getHeroStats(year, region, district, locale),
     region ? getRegions(locale) : Promise.resolve([]),
   ]);
   const regionName = region
     ? (regions.find((r) => r.slug === region)?.name ?? null)
     : null;
+
+  /** The same homepage view, counting another year. */
+  const yearHref = (y: number) => {
+    const params = buildFilterQuery(searchParams);
+    const market = parseMarket(searchParams);
+    if (market !== "ijara") params.set(MARKET_KEY, market);
+    const muddat = searchParams[AUCTION_WINDOW_KEY];
+    if (typeof muddat === "string") params.set(AUCTION_WINDOW_KEY, muddat);
+    const yil = yearParam(y);
+    if (yil) params.set(YEAR_KEY, yil);
+    const qs = params.toString();
+    return qs ? `/?${qs}` : "/";
+  };
 
   return (
     <section
@@ -159,19 +182,11 @@ export async function Hero({
               </h2>
 
               {/*
-              THE PERIOD, ONCE. All four cards count the same year, and it
-              used to be repeated inside three of the four labels. Printed
-              here it says the same thing in one place and leaves the labels
-              describing what they actually count.
-
-              Plain text for now. This is where the year SELECT goes when
-              other years become available — the value already comes from
-              `getHeroStats` rather than being hardcoded, so that swap is a
-              control, not a data change.
+              THE PERIOD, ONCE, rather than inside three of the labels. Plain
+              text while one year is on offer, a choice from the second on —
+              see years.ts for when a year opens.
             */}
-              <p className="text-muted-foreground text-sm font-medium tabular-nums">
-                {t("yearLabel", { year })}
-              </p>
+              <YearSwitch year={year} years={years} hrefFor={yearHref} />
             </div>
 
             <StatPanel stats={stats} />
@@ -192,6 +207,16 @@ export async function Hero({
                     </span>
                   ),
                 })}
+              </p>
+            ) : null}
+
+            {/*
+            Two of the cards count what is on offer TODAY and have no past, so
+            under a finished year's label they would claim to be that year's.
+          */}
+            {year !== tashkentYear() ? (
+              <p className="text-muted-foreground mt-4 text-xs">
+                {t("yearScope", { year })}
               </p>
             ) : null}
 

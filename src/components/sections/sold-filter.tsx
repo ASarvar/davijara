@@ -1,13 +1,14 @@
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { withBasePath } from "@/lib/base-path";
+import { YEAR_KEY } from "@/lib/listings-view";
 import { getRegionOptions } from "@/lib/data/catalog";
 import {
   getSoldDays,
   getSoldDistrictsByRegion,
-  parseSoldQuery,
   SOLD_FROM_KEY,
   SOLD_TO_KEY,
+  type SoldQuery,
 } from "@/lib/data/listings";
 import { AuctionDayField } from "@/components/common/auction-day-field";
 import { ALL_VALUE } from "@/components/common/select-field";
@@ -32,22 +33,28 @@ import { RegionDistrictFields } from "./region-district-fields";
   trailing `auto` track.
 */
 export async function SoldFilter({
-  values,
+  query,
+  yil,
 }: {
-  /** Current values from the URL, so the panel shows what is filtered. */
-  values: Record<string, string | string[] | undefined>;
+  /** The page's own query, year included, so the panel shows what is filtered. */
+  query: SoldQuery;
+  /** `?yil=` to keep through a search; see yearParam in years.ts. */
+  yil?: string;
 }) {
   const t = await getTranslations("search");
   const ts = await getTranslations("sold");
   const td = await getTranslations("auctionDay");
   const locale = await getLocale();
 
-  const query = parseSoldQuery(values);
   const [regions, districtsByRegion, days] = await Promise.all([
     getRegionOptions(locale),
-    getSoldDistrictsByRegion(),
+    getSoldDistrictsByRegion(query.year),
     // Scoped to the place, not to the dates — see getSoldDays.
-    getSoldDays({ region: query.region, district: query.district }),
+    getSoldDays({
+      year: query.year,
+      region: query.region,
+      district: query.district,
+    }),
   ]);
 
   const dayLabels = {
@@ -77,10 +84,13 @@ export async function SoldFilter({
         method="get"
         className="grid gap-3 md:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_repeat(3,minmax(0,1fr))_auto]"
       >
+        {/* A GET form sends only its own fields; the year is not one of them. */}
+        {yil ? <input type="hidden" name={YEAR_KEY} value={yil} /> : null}
+
         {/*
             The district list here is built from lots that actually SOLD, not
             from the catalogue's open ones — see getSoldDistrictsByRegion. A
-            tuman with nothing sold this year would otherwise sit in the
+            tuman with nothing sold that year would otherwise sit in the
             dropdown returning zero results.
           */}
         <RegionDistrictFields
@@ -125,7 +135,9 @@ export async function SoldFilter({
           compact
           resetHref={
             query.region || query.district || query.from || query.to
-              ? withBasePath(`/${locale}/sotilgan-obyektlar`)
+              ? withBasePath(
+                  `/${locale}/sotilgan-obyektlar${yil ? `?${YEAR_KEY}=${yil}` : ""}`,
+                )
               : undefined
           }
         />
